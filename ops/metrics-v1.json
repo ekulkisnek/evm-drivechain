@@ -1,0 +1,21 @@
+{
+  "schema": "evm-drivechain-metrics-v1",
+  "required": [
+    "drivechain_parent_enforcer_disagreement",
+    "drivechain_parent_cursor_lag_blocks",
+    "drivechain_bmm_submission_failures_total",
+    "drivechain_parent_reorgs_total",
+    "drivechain_supply_divergence_parent_atomic",
+    "drivechain_ctip_mismatch",
+    "drivechain_bundle_age_blocks",
+    "drivechain_controller_halted",
+    "drivechain_store_generation",
+    "drivechain_rpc_healthy"
+  ],
+  "page_when_nonzero": [
+    "drivechain_parent_enforcer_disagreement",
+    "drivechain_supply_divergence_parent_atomic",
+    "drivechain_ctip_mismatch",
+    "drivechain_controller_halted"
+  ]
+}

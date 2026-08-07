@@ -1,0 +1,10 @@
+EVM Drivechain
+Copyright (c) 2026 EVM Drivechain contributors
+
+This product includes software developed by third parties, including:
+
+- Reth (Paradigm and contributors) — see work/upstream-reth/
+- CUSF / BIP300–301 related protobufs — see work/upstream-proto/
+- LayerTwo Labs parent and enforcer images referenced by digest in infra/
+
+Their respective licenses apply to those components.

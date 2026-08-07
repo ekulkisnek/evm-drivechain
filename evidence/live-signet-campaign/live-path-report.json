@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "recorded_at": "2026-08-07T21:47:59.579199+00:00",
+  "product": "EVM Drivechain",
+  "identity": {
+    "slot": 6,
+    "chain_id": 1337,
+    "chain_id_hex": "0x539"
+  },
+  "production_authorized": false,
+  "regtest_e2e": {
+    "network": "NETWORK_REGTEST",
+    "compose": "infra/compose.drivechain-local-regtest.yml",
+    "eth_chainId": "0x539",
+    "eth_blockNumber": "0x1",
+    "drivechain_getSupply": {
+      "deposits": 100000,
+      "successful_withdrawals": 0,
+      "parent_fees": 0,
+      "liquid": 100000,
+      "pending": 0
+    },
+    "evm_block_hash": "0xdab76705de7aa2d4e1916a6708583d3bc91632a591f5ec88368b15caa42bd32a",
+    "node_bmm": "CreateBmmCriticalDataTransaction via private_producer (prev_bytes=mainchain tip)",
+    "restart_conservation": "PASS",
+    "restart_repro_this_run": true,
+    "import_note": "parent stream may lag; catch-up reconcile on restart advances eth_blockNumber"
+  },
+  "security": {
+    "rpc_bind": "127.0.0.1 only",
+    "credentials": "local-dev placeholders via env; not published",
+    "evidence_redaction": "scripts/redact_evidence.py"
+  }
+}

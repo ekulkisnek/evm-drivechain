@@ -1,0 +1,28 @@
+{
+  "eth_chainId": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": "0x539"
+  },
+  "eth_blockNumber": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": "0x1"
+  },
+  "drivechain_getSupply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "deposits": 100000,
+      "successful_withdrawals": 0,
+      "parent_fees": 0,
+      "liquid": 100000,
+      "pending": 0
+    }
+  },
+  "eth_getBalance_f39f": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": "0xd3c21bd25a6c45c68000"
+  }
+}

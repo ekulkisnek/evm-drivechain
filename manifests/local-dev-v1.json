@@ -1,0 +1,51 @@
+{
+  "schema": "evm-drivechain-manifest-v1",
+  "environment": "local-dev",
+  "production_authorized": false,
+  "protocol_version": 1,
+  "parent": {
+    "network": "local-dev",
+    "genesis_hash": "00000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef6",
+    "sidechain_slot": 6,
+    "proposal_hash": "2116959abbd47cb7630e00a23ab064a373ef0ea3946c0d097970b75d127f9479",
+    "atomic_decimals": 8
+  },
+  "evm": {
+    "chain_id": 1337,
+    "network_name": "EVM Drivechain",
+    "symbol": "XEC",
+    "execution_fork": "prague-at-genesis",
+    "genesis_hash": "136e6343df77ffb303d8a0fd2d68546b8b808af22c38681bbb16a42bad3757f1",
+    "system_contract": "0000000000000000000000000000000000000800",
+    "block_gas_limit": 30000000,
+    "consensus_policy": {
+      "block_environment_version": 1,
+      "timestamp": "max-parent-time-or-previous-plus-one",
+      "beneficiary": "producer-selected-excluding-system-addresses",
+      "prev_randao": "sha256-domain-parent-hash-height-be",
+      "blob_transactions": "disabled-until-da-rule",
+      "parent_beacon_root": "zero-no-beacon-claim",
+      "execution_requests": "empty-sha256",
+      "beacon_withdrawals": "empty",
+      "unprotected_legacy_transactions": false,
+      "system_operation_receipts": "sidecar-only"
+    }
+  },
+  "interfaces": {
+    "controller_protocol": 1,
+    "adapter_protocol": 1,
+    "enforcer_api": "cusf-proto-3ffb810365073d4ced008598398d5a00eed2f2ba"
+  },
+  "security": {
+    "parent_safe_depth": 6,
+    "parent_finalized_depth": 100,
+    "wei_per_parent_atomic_unit": 10000000000,
+    "database_schema": 3,
+    "require_complete_bundle_details": false
+  },
+  "limits": {
+    "max_parent_events_per_block": 4096,
+    "max_sidecar_bytes": 1048576,
+    "max_withdrawal_requests_per_bundle": 4096
+  }
+}

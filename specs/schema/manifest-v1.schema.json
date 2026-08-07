@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/evm-drivechain/manifest-v1.schema.json",
+  "title": "EVM Drivechain Manifest V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "environment", "production_authorized", "protocol_version", "parent", "evm", "interfaces", "security", "limits"],
+  "properties": {
+    "schema": { "const": "evm-drivechain-manifest-v1" },
+    "environment": { "enum": ["local-dev", "testnet", "release-candidate", "production"] },
+    "production_authorized": { "type": "boolean" },
+    "protocol_version": { "const": 1 },
+    "parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network", "genesis_hash", "sidechain_slot", "proposal_hash", "atomic_decimals"],
+      "properties": {
+        "network": { "type": "string", "minLength": 1 },
+        "genesis_hash": { "$ref": "#/$defs/hash32" },
+        "sidechain_slot": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "proposal_hash": { "$ref": "#/$defs/hash32" },
+        "atomic_decimals": { "type": "integer", "minimum": 0, "maximum": 18 }
+      }
+    },
+    "evm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chain_id", "network_name", "symbol", "execution_fork", "genesis_hash", "system_contract", "block_gas_limit", "consensus_policy"],
+      "properties": {
+        "chain_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "network_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "symbol": { "type": "string", "pattern": "^[A-Z0-9]{2,12}$" },
+        "execution_fork": { "type": "string", "minLength": 1 },
+        "genesis_hash": { "$ref": "#/$defs/hash32" },
+        "system_contract": { "$ref": "#/$defs/address20" },
+        "block_gas_limit": { "type": "integer", "minimum": 5000 },
+        "consensus_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["block_environment_version", "timestamp", "beneficiary", "prev_randao", "blob_transactions", "parent_beacon_root", "execution_requests", "beacon_withdrawals", "unprotected_legacy_transactions", "system_operation_receipts"],
+          "properties": {
+            "block_environment_version": { "const": 1 },
+            "timestamp": { "const": "max-parent-time-or-previous-plus-one" },
+            "beneficiary": { "const": "producer-selected-excluding-system-addresses" },
+            "prev_randao": { "const": "sha256-domain-parent-hash-height-be" },
+            "blob_transactions": { "const": "disabled-until-da-rule" },
+            "parent_beacon_root": { "const": "zero-no-beacon-claim" },
+            "execution_requests": { "const": "empty-sha256" },
+            "beacon_withdrawals": { "const": "empty" },
+            "unprotected_legacy_transactions": { "const": false },
+            "system_operation_receipts": { "const": "sidecar-only" }
+          }
+        }
+      }
+    },
+    "interfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controller_protocol", "adapter_protocol", "enforcer_api"],
+      "properties": {
+        "controller_protocol": { "const": 1 },
+        "adapter_protocol": { "const": 1 },
+        "enforcer_api": { "type": "string", "minLength": 1 }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent_safe_depth", "parent_finalized_depth", "wei_per_parent_atomic_unit", "database_schema", "require_complete_bundle_details"],
+      "properties": {
+        "parent_safe_depth": { "type": "integer", "minimum": 1 },
+        "parent_finalized_depth": { "type": "integer", "minimum": 1 },
+        "wei_per_parent_atomic_unit": { "const": 10000000000 },
+        "database_schema": { "const": 3 },
+        "require_complete_bundle_details": { "type": "boolean" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_parent_events_per_block", "max_sidecar_bytes", "max_withdrawal_requests_per_bundle"],
+      "properties": {
+        "max_parent_events_per_block": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "max_sidecar_bytes": { "type": "integer", "minimum": 1, "maximum": 16777216 },
+        "max_withdrawal_requests_per_bundle": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+      }
+    }
+  },
+  "$defs": {
+    "hash32": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "address20": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+  }
+}

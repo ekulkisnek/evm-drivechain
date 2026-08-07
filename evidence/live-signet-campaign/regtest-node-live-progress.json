@@ -1,0 +1,40 @@
+{
+  "status": "IN_PROGRESS_NODE_LIVE",
+  "recorded_at": "2026-08-07T20:33:35.211949+00:00",
+  "identity": {
+    "slot": 6,
+    "chain_id": 1337
+  },
+  "regtest": {
+    "network": "NETWORK_REGTEST",
+    "activation_height": 117,
+    "bootstrap_height": 116,
+    "deposit_txid": "47af98bcb27b1c8ec20597d60583c588d264d0ad55cace47b6e61b74f94a55d8",
+    "deposit_value_sats": 100000,
+    "parent_tip": 119
+  },
+  "evmdc_node": {
+    "status": "RUNNING",
+    "mode": "isolated_validation_verifier_only",
+    "eth_chain_id": "0x539",
+    "eth_block_number": "0x0",
+    "drivechain_getSupply": {
+      "deposits": 100000,
+      "liquid": 100000,
+      "pending": 0
+    },
+    "drivechain_getCtip": {
+      "value_sats": 100000,
+      "sequence": 0
+    },
+    "private_producer": "disabled_for_stability_after_bid_rejection",
+    "notes": [
+      "validate_before_mutable_open now accepts local-regtest + NETWORK_REGTEST + regtest genesis",
+      "bootstrap_height must satisfy bootstrap+1 >= activation_height",
+      "volume paths and genesis_path must be absolute",
+      "fake historical BMM without candidate packages SAFE_HALTs; clean regtest required",
+      "private_producer bid submission was rejected by stock enforcer \u2014 next step is fix bid path then EVM tx + mine + restart"
+    ]
+  },
+  "production_authorized": false
+}

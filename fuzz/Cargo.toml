@@ -1,0 +1,20 @@
+[package]
+name = "evmdc-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+drivechain-controller = { path = "../crates/drivechain-controller" }
+drivechain-types = { path = "../crates/drivechain-types" }
+libfuzzer-sys = "=0.4.13"
+
+[[bin]]
+name = "withdrawal_policy"
+path = "fuzz_targets/withdrawal_policy.rs"
+test = false
+doc = false
+bench = false

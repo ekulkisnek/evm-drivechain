@@ -1,0 +1,11 @@
+{
+  "recorded_at": "2026-08-07T21:47:28.442224+00:00",
+  "product": "EVM Drivechain",
+  "parent_network": "NETWORK_SIGNET",
+  "parent_height": 8587,
+  "slot_6": "FREE",
+  "activation_without_miner_keys": "BLOCKED",
+  "decision": "USE_SLOT_6 when free \u2014 public SIGNET activation requires L2L/signet miner ACK mining",
+  "note": "No personal paths or credentials in this file",
+  "activation_probe": "FAIL_CLOSED_INACTIVE_OR_ERROR"
+}

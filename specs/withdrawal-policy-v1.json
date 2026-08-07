@@ -1,0 +1,151 @@
+{
+  "schema": "evm-drivechain-withdrawal-policy-v1",
+  "version": 1,
+  "production_authorized": false,
+  "scope": {
+    "sidechain_slot": 6,
+    "chain_id": 1337,
+    "parent_family": "pinned-bitcoin-patched-signet",
+    "parent_image_digest": "sha256:de4c90f4fe9cb8cd239d752910c864d0c95943b81ca64b81006552bca445e5cb",
+    "enforcer_source_commit": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1"
+  },
+  "units": {
+    "amounts": "parent-atomic-integers",
+    "wei_per_parent_atomic_unit": 10000000000,
+    "rounding": "forbidden",
+    "maximum_parent_money": 2100000000000000
+  },
+  "destination": {
+    "consensus_representation": "exact-raw-script-pubkey-bytes",
+    "address_strings_in_consensus": false,
+    "wallet_address_rule": "decode using the frozen parent network, then submit the exact derived scriptPubKey",
+    "payload_ownership_rule": "template validity does not prove ownership; the requester is responsible for the embedded hash or output key",
+    "dust_basis": {
+      "dust_relay_fee_parent_atomic_per_kvb": 3000,
+      "derivation": "Bitcoin Core GetDustThreshold using output serialized size plus the template's discounted or legacy estimated spend size",
+      "consensus_rule": "the explicit per-template integers below are authoritative; a future parent policy default does not silently change them"
+    },
+    "templates": [
+      {
+        "name": "p2pkh",
+        "exact_pattern": "76a914{20-bytes}88ac",
+        "serialized_output_bytes": 34,
+        "dust_parent_atomic": 546
+      },
+      {
+        "name": "p2sh",
+        "exact_pattern": "a914{20-bytes}87",
+        "serialized_output_bytes": 32,
+        "dust_parent_atomic": 540
+      },
+      {
+        "name": "p2wpkh_v0",
+        "exact_pattern": "0014{20-bytes}",
+        "serialized_output_bytes": 31,
+        "dust_parent_atomic": 294
+      },
+      {
+        "name": "p2wsh_v0",
+        "exact_pattern": "0020{32-bytes}",
+        "serialized_output_bytes": 43,
+        "dust_parent_atomic": 330
+      },
+      {
+        "name": "p2tr_v1",
+        "exact_pattern": "5120{32-bytes}",
+        "serialized_output_bytes": 43,
+        "dust_parent_atomic": 330
+      }
+    ],
+    "rejected": [
+      "empty or malformed hex",
+      "non-minimal or alternate encodings of an allowed template",
+      "OP_RETURN",
+      "bare scripts including OP_TRUE, bare pubkeys, and bare multisig",
+      "unknown witness versions or lengths",
+      "scripts whose spendability depends on a parent feature not frozen for this network"
+    ]
+  },
+  "request_admission": {
+    "amount_rule": "0 < parent_atomic_amount <= maximum_parent_money",
+    "maximum_fee_rule": "0 <= max_parent_fee < parent_atomic_amount",
+    "worst_case_dust_rule": "parent_atomic_amount - max_parent_fee >= template dust",
+    "dust_choice": "check the worst permitted payout at request admission, not merely the fee selected for one bundle, so an accepted request cannot later become permanently unbundleable because of its own fee cap",
+    "effect": "a successful portal call locks the gross amount; invalid input reverts and emits no request log",
+    "defense_in_depth": "block import repeats every check and rejects a candidate containing a nonconforming portal result"
+  },
+  "fee_allocation": {
+    "algorithm": "capped-equal-share-waterfill-canonical-remainder-v1",
+    "bundle_total_fee": "an explicit parent-atomic integer supplied by the separately frozen bundle-fee selection rule",
+    "eligibility": "bundle_total_fee <= sum(max_parent_fee)",
+    "steps": [
+      "initialize every request allocation to zero",
+      "active requests are those whose allocation is below max_parent_fee",
+      "divide the remaining fee by the number of active requests",
+      "offer the quotient to every active request and one additional atomic unit to the earliest remainder-count requests in canonical order",
+      "cap each offer at that request's remaining max_parent_fee capacity",
+      "subtract the allocated amount and repeat until no fee remains"
+    ],
+    "properties": [
+      "sum(per_request_fee) equals bundle_total_fee exactly",
+      "no request exceeds max_parent_fee",
+      "every payout equals gross amount minus its allocated fee",
+      "every payout remains at or above its template dust floor",
+      "uncapped active requests differ by at most one atomic unit within an allocation round",
+      "canonical ordering is the sole remainder tie-breaker"
+    ],
+    "considered_alternatives": [
+      {
+        "policy": "coordinator-selected-per-request-fees",
+        "rejected_because": "creates nondeterministic consensus input and fee-allocation discretion"
+      },
+      {
+        "policy": "amount-proportional",
+        "rejected_because": "makes large withdrawals subsidize unrelated outputs and adds a second rounding rule"
+      },
+      {
+        "policy": "first-request-pays-first",
+        "rejected_because": "systematically penalizes canonical-order leaders and makes cap exhaustion easy to game"
+      },
+      {
+        "policy": "exact-marginal-vbytes",
+        "rejected_because": "does not uniquely allocate the shared transaction input, version, marker, count, and locktime bytes"
+      },
+      {
+        "policy": "uncapped-equal-share",
+        "rejected_because": "can exceed a requester's authenticated maximum"
+      }
+    ]
+  },
+  "bundle_mapping": {
+    "order": "(evm_block_number, transaction_index, evm_log_index, request_id)",
+    "outputs": "one payout output per request in exact canonical request order",
+    "aggregation": "forbidden even when destinations are identical",
+    "gross_identity": "for every request, gross = payout + allocated fee",
+    "total_identity": "sum gross = sum payouts + bundle_total_fee",
+    "fee_output": "zero-valued OP_RETURN with exactly one minimal push of the 8-byte big-endian total fee",
+    "replacement": "preserve the exact request ID sequence and recompute allocations/payouts from the successor total fee",
+    "failed_or_expired": "requeue the original gross requests and max-fee caps; no fee debt or rounding remainder carries forward",
+    "ctip_rule": "sum payouts + total fee must not exceed the authenticated CTIP value before proposal"
+  },
+  "failure_semantics": {
+    "portal_revert": "invalid user input locks nothing and emits no WithdrawalRequested log",
+    "bundle_ineligible": "coordinator proposes nothing and leaves every request unchanged",
+    "invalid_candidate": "a verifier rejects a block that commits a malformed, reordered, duplicate, dust, over-cap, or arithmetically invalid bundle/request",
+    "safe_halt": "after acceptance, missing authenticated bundle detail, raw-M6 mismatch, unknown replacement/outcome, CTIP disagreement, or impossible durable state is never skipped or guessed",
+    "no_partial_effect": "all request and bundle validation is atomic",
+    "no_automatic_refund": "only authenticated failed/expired outcomes requeue; success consumes gross as payout plus allocated parent fee",
+    "boundary_rule": {
+      "portal_execution": "a malformed request is an ordinary EVM revert with no balance or log effect",
+      "preproposal_bundle_formation": "a malformed request set or infeasible total fee yields no proposal and no state mutation",
+      "candidate_import": "the same defect makes the entire candidate block invalid",
+      "accepted_state_reconciliation": "an authenticated-evidence contradiction or impossible durable state causes SAFE_HALT before any further transition"
+    },
+    "diagnostic_precedence": "error labels are diagnostic, not consensus state; when several checks fail, implementations may report different labels only if they take the same boundary action and make no partial state change"
+  },
+  "deliberately_separate_decisions": {
+    "bundle_total_fee_selection": "the fee-rate or absolute-fee source must be frozen in the network manifest; this policy only allocates an agreed total",
+    "bundle_weight_limit": "the existing longest-prefix selection must also enforce the frozen parent transaction/block limits",
+    "production_destination_set": "production must prove the selected parent activates every allowed template or reduce the set through an explicit network-version change"
+  }
+}

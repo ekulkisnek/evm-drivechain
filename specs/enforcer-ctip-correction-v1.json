@@ -1,0 +1,12 @@
+{
+  "schema": "evmdc-enforcer-ctip-correction-v1",
+  "production_authorized": false,
+  "upstream_repository": "https://github.com/LayerTwo-Labs/bip300301_enforcer",
+  "upstream_commit": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1",
+  "patch": "patches/enforcer-ctip-output-zero-v1.patch",
+  "defect": "generate_suffix_txs records the last M6 payout output as the successor CTIP",
+  "source_invariant": "BlindedM6::into_m6 replaces output index zero with the new OP_DRIVECHAIN treasury output",
+  "correction": "record successor CTIP vout 0",
+  "same_parent_block_rule": "each subsequent M6 must spend output zero of the immediately preceding M6 for that sidechain",
+  "status": "prepared-unapplied-requires-separate-upstream-authorization"
+}

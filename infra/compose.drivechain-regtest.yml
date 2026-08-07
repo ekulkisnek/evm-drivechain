@@ -1,0 +1,29 @@
+services:
+  mainchain:
+    command:
+      - -datadir=/data
+      - -regtest
+      - -server
+      - -txindex
+      - -rest
+      - -fallbackfee=0.00021
+      - -maxtipage=999999999
+      - -rpcport=38332
+      - -port=38333
+      - -rpcbind=0.0.0.0
+      - -rpcallowip=0.0.0.0/0
+      - -rpcuser=evmdc
+      - -rpcpassword=evmdc-local-only
+      - -zmqpubsequence=tcp://0.0.0.0:29000
+    healthcheck:
+      test: ["CMD", "drivechain-cli", "-regtest", "-rpcport=38332", "-rpcuser=evmdc", "-rpcpassword=evmdc-local-only", "getblockchaininfo"]
+  enforcer:
+    # LMDB requires mmap semantics that macOS-to-VM 9p mounts do not provide.
+    # This named volume lives on the x86 Colima disk, itself stored on T705.
+    volumes:
+      - evmdc-slot6-enforcer-regtest:/data
+      - ${EVMD_RUNTIME_ROOT:-./runtime/evmdc-signet}/parent:/daemon-dir:ro
+
+volumes:
+  evmdc-slot6-enforcer-regtest:
+    name: evmdc-slot6-enforcer-regtest

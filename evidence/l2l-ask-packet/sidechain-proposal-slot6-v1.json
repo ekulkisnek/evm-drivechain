@@ -1,0 +1,15 @@
+{
+  "sidechain_id": 6,
+  "declaration": {
+    "v0": {
+      "title": "ethside-evmdc-v1",
+      "description": "EVM Drivechain superseding LayerTwo-Labs ethereum-sidechain; Reth-based; BIP300/301; chain ID 1337; slot 6; no production value until gates pass",
+      "hash_id_1": {
+        "hex": "396ecce7178588f54c4c63b1989b8e4693707d3b7c9d07c5edce93f3fbddd056"
+      },
+      "hash_id_2": {
+        "hex": "8dff8c911f3323ae7c6e026120f29bea03f7f6b3"
+      }
+    }
+  }
+}

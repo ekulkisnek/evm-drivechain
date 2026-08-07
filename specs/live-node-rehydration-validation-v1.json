@@ -1,0 +1,90 @@
+{
+  "schema": "evm-drivechain-live-node-rehydration-validation-v1",
+  "production_authorized": false,
+  "scope": "Compile and validate the persisted-candidate, stock-enforcer bid, exact Reth re-execution, public payload ingress, forkchoice, canonical notification, per-block durable persistence, controller/sidecar commit, restart, reorg and finality boundary on the isolated Mac/T7 executor.",
+  "frozen_identity": {
+    "protocol_version": 1,
+    "sidechain_slot": 6,
+    "evm_chain_id": 1337,
+    "safe_parent_depth": 6,
+    "finalized_parent_depth": 100
+  },
+  "pinned_sources": {
+    "reth": {
+      "version": "2.2.0",
+      "commit": "88505c7fcbfdebfd3b56d88c86b62e950043c6c4"
+    },
+    "stock_enforcer": {
+      "version": "0.3.4",
+      "commit": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1"
+    },
+    "stock_proto": {
+      "commit": "3ffb810365073d4ced008598398d5a00eed2f2ba"
+    }
+  },
+  "source_sha256": {
+    "crates/drivechain-reth/src/bmm.rs": "42a8211a11d046669f6954e81e21567702209d6147d5a692c71c8c8d80385c89",
+    "crates/drivechain-reth/src/live_node.rs": "74e7f3311d8043cb612e23de82ea671e3e444714fdeab5cf9ecd37c333df967a",
+    "crates/drivechain-reth/src/lib.rs": "3d83855f2ebfe56c44ae50c831046562e7eca6ab90c8bb55a4b8f980e029bc02",
+    "crates/drivechain-reth/src/candidate_builder.rs": "45938952995795a949f4b98c482b083244da48d9e20dfbe951ce4d601be32de8",
+    "crates/drivechain-reth/src/reth_canonical_database.rs": "ed283732aea4e75e84102fffc21fdbe03ace22bc62f93df566292e3239be6bf5",
+    "crates/drivechain-reth/src/canonical_persistence.rs": "a789acd1d31b4a38568851b874ecc1d6abdaa52969ca7fcf8436b20aa3ddb19b",
+    "crates/drivechain-reth/src/parent_transport.rs": "c52b2bde55d3f83ad057508219f99eb02f0349bfe7169b09df6310ce58246121",
+    "crates/drivechain-reth/src/reth_rehydrator.rs": "db04a0dca5635b49ee02b15a44beb3977766442cff4bd32a6f7933de7f5712c1",
+    "crates/drivechain-reth/tests/reth_rehydrator.rs": "f58fd98caf7cf642df67d93d2709e66c4b0eca6c577cb5105d50a9798ac5411b",
+    "crates/drivechain-reth/src/payload_service.rs": "fde1205c3190c6549d76f4806c0e4dfddf8ca0bd1c33f98f960385f1a8ea1af0",
+    "crates/drivechain-reth/src/tree_coordinator.rs": "61e70022aea0fa16549b642ae54acb0aa47741be7559568ef7c4ab34e7dbecdf",
+    "crates/drivechain-reth/src/daemon.rs": "0be47e2f724f10c11b978b896b823faca4c9c1b41113628eb3dc987d509b3c7b",
+    "crates/drivechain-types/src/lib.rs": "133c39b7df68081a1be92f2fdb5ae2ea0e69efd276015352efe9f9ac98b71e79",
+    "crates/drivechain-controller/src/monetary.rs": "599709a78a1765bf40438582e24b1272b6b52e109924a755b0b5f38ac0d70731",
+    "specs/encodings/v1.md": "0bdfd7944235dd7d9b664b6baec9b09a748b8dfc4dd9dc8639e630b8f754cca7",
+    "specs/reth-sdk-integration-v1.md": "56fcefcb8ee5c0aabd39bf8e51121246129cc58b98b2addb27f47f690b8345c9",
+    "crates/drivechain-reth/src/bin/evmdc-node.rs": "1d31a038ea1bec29071d70122441aeac77a55db509a08d78127acf32e0c51cf9",
+    "crates/drivechain-rpc/src/lib.rs": "2824007336b60b09d46d5dbe90eb1b3bf99c6846493f5fba701eafb7f90a18a9",
+    "crates/drivechain-reth/Cargo.toml": "ef02d02e5e9274590b6a2110b8094db869b013a636f0dd0fb9b7d3cfc3a557c2",
+    "Cargo.lock": "17b440bb0fb338e66649fc2d066360eff0e7135313c00db48a6c20139a6c4e16"
+  },
+  "executor": {
+    "host": "canonical-mac-t7",
+    "tailscale_ip": null,
+    "eligible_only_after": "The isolated T7 source closure and pinned Rust 1.93 toolchain verify with ambiguity_count zero.",
+    "build_policy": "cached, locked, offline, one Cargo job on the T7 target; do not duplicate a healthy build"
+  },
+  "required_commands": [
+    "rustfmt --edition 2024 crates/drivechain-reth/src/daemon.rs crates/drivechain-reth/tests/reth_rehydrator.rs --check",
+    "cargo test -p drivechain-reth live_node::tests --locked --offline --jobs 1",
+    "cargo test -p drivechain-reth bmm::tests --locked --offline --jobs 1",
+    "cargo test -p drivechain-reth --test canonical_database --locked --offline --jobs 1",
+    "cargo clippy -p drivechain-reth --lib --locked --offline --jobs 1 -- -D warnings",
+    "cargo test --workspace --locked --offline --jobs 1"
+  ],
+  "acceptance": {
+    "all_named_tests_pass": true,
+    "zero_failures": true,
+    "zero_new_warnings": true,
+    "source_hashes_match": true,
+    "reth_pin_clean_and_exact": true,
+    "enforcer_pin_clean_and_exact": true,
+    "candidate_bytes_and_complete_execution_plan_survive_restart": true,
+    "candidate_witness_excludes_node_local_persistence_history": true,
+    "committed_candidate_prefetch_precedes_parent_tree_mutation": true,
+    "replacement_candidate_registration_waits_for_authenticated_preview": true,
+    "txpool_order_is_frozen_before_candidate_execution": true,
+    "ordinary_signed_transaction_executes_through_pinned_reth": true,
+    "portal_withdrawal_two_pass_root_converges_and_rehydrates": true,
+    "bid_intent_is_durable_before_stock_enforcer_io": true,
+    "ambiguous_bid_is_not_automatically_retried": true,
+    "exact_commitment_precedes_rehydration_and_import": true,
+    "rehydrated_block_hash_parent_number_state_root_and_receipts_root_match": true,
+    "missing_or_invalid_candidate_does_not_mutate_reth": true,
+    "canonical_reorg_unwinds_reth_sidecar_and_controller_together": true,
+    "finality_is_only_canonical_parent_depth": true,
+    "metadata_v3_commits_sole_active_m6id_or_explicit_none": true,
+    "multiple_nonterminal_m6_bundles_fail_closed": true
+  },
+  "explicit_remaining_boundary": {
+    "implemented_here": "Pinned Reth 2.2 re-execution, public payload ingress, exact forkchoice/notification handling, forced per-block persistence, durable controller/sidecar commit, live database/provider/RPC/txpool convergence observation, complete connect/unwind transactions, the concrete authenticated stock-enforcer tree executor, a paced continuous producer, read-only Drivechain RPC registration, and deterministic candidate construction from a frozen Reth txpool order are integrated. A real signed WithdrawalPortal request funded by an authenticated deposit executes through real Reth, is durably stored before bidding, accepted by an exact parent commitment, restored across immediate daemon restart, and atomically unwound with its reservation on a greater-work parent replacement. Standard RPC returns the canonical receipt, portal log, fee history, account proof and call trace. Producers expose complete candidate packages through a size-bounded content-addressed read-only RPC. The authenticated parent executor fetches every missing committed package before its tree batch, validates exact bytes and all roots, persists it untrusted, defers registration until the exact anchor or replacement preview, and preserves future replacement packages across restart. Candidate witness v2 excludes node-local generation and operational journal state. Shutdown returns only after the persistent RocksDB can be reopened exclusively.",
+    "not_yet_implemented": "A combined packaged-daemon withdrawal bundle construction/broadcast and authenticated success/failure outcome remains pending because the pinned stock API does not expose complete bundle-detail or definitive bid-status evidence. Broad Ethereum ecosystem conformance is also incomplete.",
+    "next_falsifier": "Run independent implementations/operators against the frozen candidate package and witness-v2 formats, then exercise public-testnet availability under producer loss and adversarial replacement branches."
+  }
+}

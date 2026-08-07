@@ -1,0 +1,16 @@
+{
+  "schema": "evm-drivechain-withdrawal-portal-artifact-v1",
+  "reserved_address": "0x0000000000000000000000000000000000000800",
+  "compiler": "solc-0.8.30",
+  "evm_version": "prague",
+  "source": "e2e/src/WithdrawalPortal.sol",
+  "source_sha256": "6c4f5b78743bb271be52dc8001557167e43e2d7d469366472c257c31c2c09a15",
+  "compiled_artifact": "e2e/out/WithdrawalPortal.sol/WithdrawalPortal.json",
+  "compiled_artifact_sha256": "fa8c1307720bea75d586a72846094a3ad76ab48b9948568033c433cee8abea9d",
+  "runtime_bytecode_field": "deployedBytecode.object",
+  "runtime_bytecode_bytes": 2676,
+  "runtime_bytecode_sha256": "0fe650a623c76f0bede82e8b917179633009ac8d011e1d8c255dc17f30a5448e",
+  "genesis": "manifests/reth-v0.1-testnet-genesis.json",
+  "genesis_file_sha256": "ee2a150dbbb4277d70d68518a3ac3bf6ecc21e6fa4c788526103ceb38d07f423",
+  "note": "The private/local release-candidate genesis installs this exact runtime at the reserved address. Changing either byte sequence defines a different network and must fail configuration validation."
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "evm-drivechain-reference-scenario-v1",
+  "events": [
+    { "kind": "deposit", "id": "deposit-1", "amount": 100000 },
+    { "kind": "withdrawal_requested", "id": "withdrawal-1", "amount": 25000 },
+    { "kind": "withdrawal_succeeded", "id": "withdrawal-1", "fee": 1000 }
+  ]
+}
+

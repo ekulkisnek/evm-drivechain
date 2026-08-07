@@ -1,0 +1,13 @@
+diff --git a/lib/wallet/mine.rs b/lib/wallet/mine.rs
+index b5b35d2..b113b0d 100644
+--- a/lib/wallet/mine.rs
++++ b/lib/wallet/mine.rs
+@@ -251,7 +251,7 @@ impl Wallet {
+                     ctip = Some(Ctip {
+                         outpoint: OutPoint {
+                             txid: m6.compute_txid(),
+-                            vout: (m6.output.len() - 1) as u32,
++                            vout: 0,
+                         },
+                         value: new_value,
+                     });

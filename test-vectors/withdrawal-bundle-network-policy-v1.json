@@ -1,0 +1,264 @@
+{
+  "schema": "evm-drivechain-withdrawal-bundle-network-policy-vectors-v1",
+  "policy": "specs/withdrawal-bundle-network-policy-v1.json",
+  "cases": [
+    {
+      "name": "template_solo_fee_and_minimum_gross_floors",
+      "classification": "admission_constants",
+      "templates": [
+        {
+          "name": "p2pkh",
+          "script_bytes": 25,
+          "solo_vbytes": 98,
+          "solo_weight_wu": 392,
+          "fee_floor": 294,
+          "dust": 546,
+          "minimum_gross": 840
+        },
+        {
+          "name": "p2sh",
+          "script_bytes": 23,
+          "solo_vbytes": 96,
+          "solo_weight_wu": 384,
+          "fee_floor": 288,
+          "dust": 540,
+          "minimum_gross": 828
+        },
+        {
+          "name": "p2wpkh_v0",
+          "script_bytes": 22,
+          "solo_vbytes": 95,
+          "solo_weight_wu": 380,
+          "fee_floor": 285,
+          "dust": 294,
+          "minimum_gross": 579
+        },
+        {
+          "name": "p2wsh_v0",
+          "script_bytes": 34,
+          "solo_vbytes": 107,
+          "solo_weight_wu": 428,
+          "fee_floor": 321,
+          "dust": 330,
+          "minimum_gross": 651
+        },
+        {
+          "name": "p2tr_v1",
+          "script_bytes": 34,
+          "solo_vbytes": 107,
+          "solo_weight_wu": 428,
+          "fee_floor": 321,
+          "dust": 330,
+          "minimum_gross": 651
+        }
+      ]
+    },
+    {
+      "name": "single_p2wpkh_exact_fee_and_dust_floor",
+      "classification": "accepted_exact_bytes",
+      "request": {
+        "evm_block_number": 100,
+        "transaction_index": 1,
+        "evm_tx_hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "evm_log_index": 0,
+        "requester": "0101010101010101010101010101010101010101",
+        "parent_destination": "00140101010101010101010101010101010101010101",
+        "parent_atomic_amount": 579,
+        "max_parent_fee": 285
+      },
+      "authenticated_ctip": 579,
+      "expected": {
+        "vbytes": 95,
+        "weight_wu": 380,
+        "total_fee": 285,
+        "request_ids": [
+          "189657d450336bb3ae23a208aa1021a8c36f8926e14bcef28b142474811ad764"
+        ],
+        "allocated_fees": [
+          285
+        ],
+        "payouts": [
+          294
+        ],
+        "raw_blinded_m6": "02000000000200000000000000000a6a08000000000000011d2601000000000000160014010101010101010101010101010101010101010100000000",
+        "m6id": "2449e839c2b700690dd5b1d573b4f24e7a32ea6a5c20b4c37e08bb77cdd1bb6e"
+      }
+    },
+    {
+      "name": "fee_below_or_above_formula_changes_bytes_and_is_rejected",
+      "classification": "candidate_reject",
+      "request": {
+        "evm_block_number": 600,
+        "transaction_index": 0,
+        "evm_tx_hash": "6666666666666666666666666666666666666666666666666666666666666666",
+        "evm_log_index": 0,
+        "requester": "7777777777777777777777777777777777777777",
+        "parent_destination": "00148888888888888888888888888888888888888888",
+        "parent_atomic_amount": 10000,
+        "max_parent_fee": 1000
+      },
+      "formula_fee": 285,
+      "variants": [
+        {
+          "fee": 284,
+          "raw_blinded_m6": "02000000000200000000000000000a6a08000000000000011cf425000000000000160014888888888888888888888888888888888888888800000000",
+          "m6id": "fd9e3744ef320b28fc6e2f2ef8552681efbd4f9645c24c3735baf7e573d91131",
+          "result": "candidate_reject_fee_formula_mismatch"
+        },
+        {
+          "fee": 285,
+          "raw_blinded_m6": "02000000000200000000000000000a6a08000000000000011df325000000000000160014888888888888888888888888888888888888888800000000",
+          "m6id": "2a8519c73f705912171f997795d87fdc296c7128f2b99a46cbd799864aa07829",
+          "result": "accepted"
+        },
+        {
+          "fee": 286,
+          "raw_blinded_m6": "02000000000200000000000000000a6a08000000000000011ef225000000000000160014888888888888888888888888888888888888888800000000",
+          "m6id": "c325f9a686342c8d974cb86fb4cc7e1fe87bc13b09eb6c1fe5801a1059c23e2b",
+          "result": "candidate_reject_fee_formula_mismatch"
+        }
+      ]
+    },
+    {
+      "name": "cap_one_below_p2wpkh_floor",
+      "classification": "portal_revert",
+      "expected_error": "max_fee_below_network_floor",
+      "request": {
+        "evm_block_number": 101,
+        "transaction_index": 0,
+        "evm_tx_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evm_log_index": 0,
+        "requester": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "parent_destination": "0014cccccccccccccccccccccccccccccccccccccccc",
+        "parent_atomic_amount": 10000,
+        "max_parent_fee": 284
+      }
+    },
+    {
+      "name": "ctip_reservation_and_caller_permutation_select_same_prefix",
+      "classification": "accepted_two_request_prefix",
+      "request_generator": {
+        "evm_block_number": 200,
+        "transaction_indices_in_caller_order": [
+          2,
+          0,
+          1
+        ],
+        "evm_tx_hash": "unsigned transaction_index as 32-byte big-endian",
+        "evm_log_index": 0,
+        "requester": "low byte of transaction_index repeated 20 times",
+        "parent_destination": "0014 followed by low byte of transaction_index repeated 20 times",
+        "parent_atomic_amount": 1000,
+        "max_parent_fee": 285
+      },
+      "authenticated_ctip": 3000,
+      "reserved_nonterminal_gross": 1000,
+      "expected": {
+        "selected_transaction_indices": [
+          0,
+          1
+        ],
+        "available_ctip": 2000,
+        "vbytes": 126,
+        "weight_wu": 504,
+        "total_fee": 378,
+        "request_ids": [
+          "f1f272f9d4a78a6c70448e7b7b51556eb511b36a0a49bffbebb05580fde67fb1",
+          "58e29f6a2f47f0da8a1055f7eee0ad552c5d806415336823678b6fb8011343ce"
+        ],
+        "allocated_fees": [
+          189,
+          189
+        ],
+        "payouts": [
+          811,
+          811
+        ],
+        "raw_blinded_m6": "02000000000300000000000000000a6a08000000000000017a2b0300000000000016001400000000000000000000000000000000000000002b03000000000000160014010101010101010101010101010101010101010100000000",
+        "m6id": "5fbcf5383e07164175a5b44e9691fc25958b990107f1502b79d695ce0bd33fa8"
+      }
+    },
+    {
+      "name": "compact_size_output_count_boundary",
+      "classification": "exact_weight_boundary",
+      "p2wpkh_generator": "the canonical generated family defined below",
+      "prefixes": [
+        {
+          "request_count": 251,
+          "total_output_count": 252,
+          "output_count_compact_size_bytes": 1,
+          "vbytes": 7845,
+          "weight_wu": 31380,
+          "fee": 23535
+        },
+        {
+          "request_count": 252,
+          "total_output_count": 253,
+          "output_count_compact_size_bytes": 3,
+          "vbytes": 7878,
+          "weight_wu": 31512,
+          "fee": 23634
+        }
+      ]
+    },
+    {
+      "name": "p2wpkh_longest_prefix_at_400000_weight",
+      "classification": "maximum_prefix",
+      "generator": {
+        "count": 3224,
+        "evm_block_number": 300,
+        "transaction_index": "0 through 3223",
+        "evm_tx_hash": "transaction_index as unsigned 32-byte big-endian",
+        "evm_log_index": 0,
+        "requester": "low byte of transaction_index repeated 20 times",
+        "parent_destination": "0014 followed by low byte of transaction_index repeated 20 times",
+        "parent_atomic_amount": 10000,
+        "max_parent_fee": 285
+      },
+      "authenticated_ctip": 100000000,
+      "expected": {
+        "selected_count": 3223,
+        "selected_vbytes": 99979,
+        "selected_weight_wu": 399916,
+        "total_fee": 299937,
+        "raw_blinded_bytes": 99944,
+        "raw_blinded_sha256": "281e053defdcebef8114f3047642ea8e52648d2278ece2f422a7aff6fbdefa6a",
+        "m6id": "0952752d5f006b2c7e3c132247c7cb5efeebbeddbfe70676f6a30a9cd84ed17c",
+        "weight_with_next_request_wu": 400040
+      }
+    },
+    {
+      "name": "p2tr_longest_prefix_at_400000_weight",
+      "classification": "maximum_prefix",
+      "generator": {
+        "count": 2325,
+        "evm_block_number": 400,
+        "transaction_index": "0 through 2324",
+        "evm_tx_hash": "transaction_index as unsigned 32-byte big-endian",
+        "evm_log_index": 0,
+        "requester": "low byte of transaction_index repeated 20 times",
+        "parent_destination": "5120 followed by SHA256 of ASCII tr plus decimal transaction_index",
+        "parent_atomic_amount": 10000,
+        "max_parent_fee": 321
+      },
+      "authenticated_ctip": 100000000,
+      "expected": {
+        "selected_count": 2324,
+        "selected_vbytes": 99998,
+        "selected_weight_wu": 399992,
+        "total_fee": 299994,
+        "raw_blinded_bytes": 99963,
+        "raw_blinded_sha256": "779b744f215771cc377b9c41903db016cea5d4dca48144e0a4b4ac4357719724",
+        "m6id": "ce178909199180af99b152ca24bf6fe97c4fa21b32daf05851215fdc1a5325e8",
+        "weight_with_next_request_wu": 400164
+      }
+    },
+    {
+      "name": "reserved_gross_exceeds_ctip",
+      "classification": "safe_halt",
+      "authenticated_ctip": 999,
+      "reserved_nonterminal_gross": 1000,
+      "expected_error": "reserved_gross_exceeds_ctip"
+    }
+  ]
+}

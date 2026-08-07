@@ -1,0 +1,61 @@
+name: evmdc-blockscout
+
+services:
+  database:
+    image: postgres@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+    environment:
+      POSTGRES_DB: blockscout
+      POSTGRES_PASSWORD: ${EVMDC_BLOCKSCOUT_DATABASE_PASSWORD:?required}
+      POSTGRES_USER: blockscout
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blockscout -d blockscout"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - blockscout-database:/var/lib/postgresql/data
+
+  backend:
+    image: ghcr.io/blockscout/blockscout@sha256:7659f168e4e2f6b73dd559ae5278fe96ba67bc2905ea01b57a814c68adf5a9dc
+    depends_on:
+      database:
+        condition: service_healthy
+    command:
+      - /bin/sh
+      - -c
+      - bin/blockscout eval "Elixir.Explorer.ReleaseTasks.create_and_migrate()" && exec bin/blockscout start
+    environment:
+      API_RATE_LIMIT_DISABLED: "false"
+      API_V2_ENABLED: "true"
+      CHAIN_ID: "1337"
+      COIN: ECASH
+      COIN_NAME: eCash Drivechain
+      DATABASE_URL: postgresql://blockscout:${EVMDC_BLOCKSCOUT_DATABASE_PASSWORD:?required}@database:5432/blockscout
+      DISABLE_MARKET: "true"
+      DISABLE_WEBAPP: "true"
+      ECTO_USE_SSL: "false"
+      ETHEREUM_JSONRPC_ETH_CALL_URL: ${EVMDC_RPC_URL:?required}
+      ETHEREUM_JSONRPC_HTTP_URL: ${EVMDC_RPC_URL:?required}
+      ETHEREUM_JSONRPC_TRACE_URL: ${EVMDC_RPC_URL:?required}
+      ETHEREUM_JSONRPC_TRANSPORT: http
+      ETHEREUM_JSONRPC_VARIANT: geth
+      INDEXER_DISABLE_BEACON_BLOB_FETCHER: "true"
+      INDEXER_DISABLE_WITHDRAWALS_FETCHER: "true"
+      MICROSERVICE_SC_VERIFIER_ENABLED: "false"
+      MICROSERVICE_SIG_PROVIDER_ENABLED: "false"
+      MICROSERVICE_VISUALIZE_SOL2UML_ENABLED: "false"
+      POOL_SIZE: "10"
+      POOL_SIZE_API: "5"
+      PORT: "4000"
+      SECRET_KEY_BASE: ${EVMDC_BLOCKSCOUT_SECRET_KEY_BASE:?required}
+    ports:
+      - "127.0.0.1:${EVMDC_BLOCKSCOUT_PORT:-14000}:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4000/api/v2/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  blockscout-database:

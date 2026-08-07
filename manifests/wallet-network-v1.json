@@ -1,0 +1,29 @@
+{
+  "schema": "evmdc-wallet-network-v1",
+  "production_authorized": false,
+  "wallet_addEthereumChain": {
+    "chainId": "0x539",
+    "chainName": "EVM Drivechain",
+    "nativeCurrency": {
+      "name": "eCash",
+      "symbol": "XEC",
+      "decimals": 18
+    },
+    "rpcUrls": [
+      "http://127.0.0.1:18545"
+    ],
+    "blockExplorerUrls": [
+      "http://127.0.0.1:4000"
+    ]
+  },
+  "websocket_rpc": "ws://127.0.0.1:18546",
+  "withdrawal_portal": "0x0000000000000000000000000000000000000800",
+  "parent_atomic_decimals": 8,
+  "wei_per_parent_atomic_unit": 10000000000,
+  "finality_labels": {
+    "safe_parent_depth": 6,
+    "finalized_parent_depth": 100,
+    "finalized_is_ethereum_pos_finality": false,
+    "chain_id_collision_warning": "Chain ID 1337 matches Hardhat/Anvil defaults; this is EVM Drivechain, not local Hardhat."
+  }
+}

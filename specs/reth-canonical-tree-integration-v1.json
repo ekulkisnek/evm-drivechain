@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "production_authorized": false,
+  "reth": {
+    "commit": "88505c7fcbfdebfd3b56d88c86b62e950043c6c4",
+    "tag": "v2.2.0",
+    "route": "custom_payload_service_built_payload_then_insert_executed_block_then_forkchoice"
+  },
+  "supported_route": [
+    {
+      "step": 1,
+      "owner": "drivechain",
+      "action": "durably prepare a checksum-bound transition and validate the executed block, roots, plan, witness, sidecar and controller before-state"
+    },
+    {
+      "step": 2,
+      "owner": "reth_payload_service",
+      "action": "emit a BuiltPayload whose executed_block is the authenticated RethExecutedBlock"
+    },
+    {
+      "step": 3,
+      "owner": "reth_engine_tree",
+      "action": "consume EngineApiRequest::InsertExecutedBlock; do not canonicalize yet"
+    },
+    {
+      "step": 4,
+      "owner": "drivechain",
+      "action": "submit ConsensusEngineHandle::fork_choice_updated with prevalidated head/safe/finalized ancestry"
+    },
+    {
+      "step": 5,
+      "owner": "reth_engine_tree",
+      "action": "derive Commit or Reorg, update TreeState and CanonicalInMemoryState, then broadcast CanonStateNotification"
+    },
+    {
+      "step": 6,
+      "owner": "drivechain",
+      "action": "require a VALID forkchoice response matching the already observed exact canonical update; any non-VALID response after notification is SAFE_HALT"
+    },
+    {
+      "step": 7,
+      "owner": "reth_persistence_service",
+      "action": "persist or unwind through PersistenceHandle and publish the persisted BlockNumHash only after provider commit"
+    },
+    {
+      "step": 8,
+      "owner": "drivechain",
+      "action": "after exact persisted and direct database/provider/RPC convergence, atomically apply controller and sidecar transition and clear the marker"
+    }
+  ],
+  "forbidden_routes": [
+    "RethCanonicalDatabase direct save_blocks/remove_block_and_execution_above in an assembled node",
+    "external CanonicalInMemoryState update_chain/set_canonical_head/notify_canon_state calls",
+    "private-field access, copied tree state, or synthetic canonical notifications",
+    "controller or sidecar commit before exact Reth persisted-head acknowledgement"
+  ],
+  "required_tree_config": {
+    "persistence_threshold": 0,
+    "memory_block_buffer_target": 0,
+    "always_process_payload_attributes_on_canonical_head": true,
+    "allow_unwind_canonical_header": true,
+    "reason": "threshold/buffer zero produces a persistence action after each canonical transition; both canonical-head flags are required for an Ethereum-kind FCU to an already-canonical ancestor to execute a real unwind instead of returning VALID without changing the head"
+  },
+  "reth_sources": [
+    {
+      "path": "crates/engine/tree/src/engine.rs",
+      "sha256": "e14c1da0b0a20bf6cf54098cf0de07aefee392cd150c3b0ee283b0a8104da532",
+      "lines": "244-249",
+      "proof": "EngineApiRequest::InsertExecutedBlock(ExecutedBlock)"
+    },
+    {
+      "path": "crates/node/builder/src/launch/engine.rs",
+      "sha256": "985979021ce46fe69ad727ce5e0a375fcfc8bfffcd7ce675c53f6d7daf84ec0e",
+      "lines": "280-290,311-367,399-414",
+      "proof": "launched node subscribes to built payloads, inserts executed payloads into the orchestrator, and returns the same provider/engine handle"
+    },
+    {
+      "path": "crates/engine/tree/src/tree/mod.rs",
+      "sha256": "ef00bfec0949f1de00dd9a41fcfc5f5859454d0a3bb8baffbc89d836112f92d0",
+      "lines": "862-940,1248-1310,1350-1399,1462-1510,1551-1575,2614-2652",
+      "proof": "tree derives Commit/Reorg, owns asynchronous persistence, inserts executed blocks, updates overlay, and emits canonical notifications"
+    },
+    {
+      "path": "crates/engine/tree/src/persistence.rs",
+      "sha256": "647bd5540ff3ae436e06c6a8d68e383c0f3636628394ba762d7b686f5568d116",
+      "lines": "35-63,94-124,129-203,219-239",
+      "proof": "persistence service owns save/unwind provider commits and acknowledges only after commit"
+    },
+    {
+      "path": "crates/engine/primitives/src/message.rs",
+      "sha256": "2cd94b07a0cb09d953ed72cbf43c2a307e6ad70b185c89fddf2c4c295795a609",
+      "lines": "263-347",
+      "proof": "public ConsensusEngineHandle exposes new_payload and fork_choice_updated"
+    },
+    {
+      "path": "crates/chain-state/src/in_memory.rs",
+      "sha256": "781273d26af3acfd46151fe0d09c8ef5dd017dc2fe26e4747aebc8c7d0082150",
+      "lines": "142-205,264-315,318-370,436-473,511-535",
+      "proof": "private shared overlay owns heads, unpersisted blocks, canonical broadcast and persisted watch cursor"
+    },
+    {
+      "path": "crates/chain-state/src/notifications.rs",
+      "sha256": "0a04d67d3722ce7cb74a61f07cf8212b3f7f6c8866aa73df31ba32d32945183d",
+      "lines": "20-41,53-76,79-107,240-252",
+      "proof": "canonical broadcast may lag/drop for a receiver; persisted watch exposes the latest durable cursor"
+    },
+    {
+      "path": "crates/storage/provider/src/providers/blockchain_provider.rs",
+      "sha256": "f5f1f987ed2ebaf0c836fafdcf3416cde4d10c1c6ee391f87534ad40cc24fab8",
+      "lines": "41-63,67-120,623-686,702-706,765-776",
+      "proof": "BlockchainProvider combines private database and overlay; external loop reads can race the tree owner"
+    },
+    {
+      "path": "crates/node/builder/src/components/pool.rs",
+      "sha256": "19c1839124720e7747afe81f23677ca451b73e5b6b43fad4381b81f9e9754a9b",
+      "lines": "267-296",
+      "proof": "txpool maintenance consumes the provider canonical-state stream"
+    },
+    {
+      "path": "crates/transaction-pool/src/maintain.rs",
+      "sha256": "42a2bf11f6093abbde1d8dd1cf84c30ee417d5adb57d698f4c99d3d8ae1a21a8",
+      "lines": "318-435,436-508",
+      "proof": "txpool applies distinct reorg and commit updates, including reinsertion and nonce/balance refresh"
+    },
+    {
+      "path": "crates/node/builder/src/rpc.rs",
+      "sha256": "87326b8d657c95d7beca364b8e0759cac552a251893bac8d36837ed33063cb2d",
+      "lines": "1101-1125",
+      "proof": "standard RPC cache consumes the same provider canonical-state stream"
+    },
+    {
+      "path": "crates/engine/primitives/src/config.rs",
+      "sha256": "bb72701095e100ba061720f98ef8ed50daecfc44b15083c2137fe808f81decc5",
+      "lines": "90-102,205-247,422-459,578-582",
+      "proof": "tree persistence threshold/memory buffer and explicit canonical-ancestor unwind behavior are supported configuration"
+    }
+  ],
+  "ordering": [
+    "prepared",
+    "executed_block_inserted",
+    "forkchoice_submitted",
+    "overlay_notified",
+    "forkchoice_accepted",
+    "database_persisted",
+    "controller_and_sidecar_committed",
+    "complete"
+  ],
+  "recovery": {
+    "all_before": "retry_tree_transition",
+    "overlay_after_database_before_project_before": "await_reth_persistence; after restart retry from durable marker",
+    "database_and_overlay_after_project_before": "finish_controller_and_sidecar",
+    "all_after_marker_present": "verify_convergence_then_clear_marker",
+    "controller_or_sidecar_ahead_of_database": "safe_halt",
+    "unknown_or_mixed_heads": "safe_halt"
+  },
+  "semantics": {
+    "connect": "insert exact executed block, FCU to its hash, require Commit notification and persisted exact tip",
+    "duplicate_import": "same bytes/hash is idempotent only when all layer commitments already equal; a conflicting same-height candidate is a replacement",
+    "disconnect": "with both required canonical-head flags enabled, FCU to an authenticated canonical ancestor only when finalized/safe constraints and retained history permit it",
+    "replacement": "insert the full replacement suffix before one FCU; require one Reorg old/new oracle; persistence may unwind disk then save replacement",
+    "restart": "initialize BlockchainProvider from durable database, load crash marker, compare database/provider/controller/sidecar, then choose the frozen recovery action",
+    "stale_notification": "ignore as authority; reconcile exact current provider and persisted tips and require the expected transition id/head",
+    "partial_failure": "block mutation admission while a marker is pending; only Reth tree/persistence may roll back Reth, while Drivechain journal replays project state idempotently"
+  },
+  "falsifiers": [
+    "database canonical head or roots differ from the expected executed block",
+    "BlockchainProvider/RPC canonical head or roots differ from database after persistence",
+    "canonical notification old/new segments do not exactly match the requested connect, unwind, or replacement",
+    "forkchoice returns non-VALID after an exact canonical notification",
+    "persisted BlockNumHash differs or is absent",
+    "txpool last-seen head/nonce reaction differs or reorged ordinary transactions are not reinserted",
+    "controller generation/commitment/canonical head differs",
+    "sidecar head or candidate/block/metadata/witness/pending roots differ",
+    "mint, burn, settlement, reservation, or supply commitments differ from the single expected controller transition",
+    "a duplicate operation changes any durable generation, commitment, balance, reservation, or receipt"
+  ],
+  "next_patch_allowed_files": [
+    "crates/drivechain-reth/src/canonical_tree.rs",
+    "crates/drivechain-reth/src/daemon.rs",
+    "crates/drivechain-reth/src/live_node.rs",
+    "crates/drivechain-reth/src/canonical_persistence.rs",
+    "crates/drivechain-reth/src/reth_canonical_database.rs",
+    "crates/drivechain-reth/src/lib.rs",
+    "crates/drivechain-reth/Cargo.toml",
+    "Cargo.lock",
+    "crates/drivechain-reth/tests/canonical_tree_integration.rs",
+    "specs/reth-canonical-tree-integration-v1.json",
+    "scripts/check_reth_canonical_integration.py"
+  ],
+  "next_commands": [
+    "python3 scripts/check_reth_canonical_integration.py",
+    "cargo fmt -p drivechain-reth -- --check",
+    "cargo check -p drivechain-reth --lib --locked --offline --jobs 1",
+    "cargo test -p drivechain-reth --test canonical_tree_integration --locked --offline --jobs 1",
+    "cargo test -p drivechain-reth live_node::tests --locked --offline --jobs 1",
+    "cargo test -p drivechain-reth bmm::tests --locked --offline --jobs 1",
+    "cargo clippy -p drivechain-reth --lib --locked --offline --jobs 1 -- -D warnings"
+  ]
+}

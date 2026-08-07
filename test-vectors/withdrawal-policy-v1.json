@@ -1,0 +1,372 @@
+{
+  "schema": "evm-drivechain-withdrawal-policy-vectors-v1",
+  "policy": "specs/withdrawal-policy-v1.json",
+  "positive": [
+    {
+      "name": "single_p2wpkh",
+      "bundle_fee_parent_atomic": 600,
+      "requests": [
+        {
+          "evm_block_number": 10,
+          "transaction_index": 0,
+          "evm_tx_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+          "evm_log_index": 0,
+          "requester": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parent_destination": "00142222222222222222222222222222222222222222",
+          "parent_atomic_amount": 10000,
+          "max_parent_fee": 1000
+        }
+      ],
+      "expected": {
+        "request_ids": [
+          "9116358f4e1fc165b1d1244bf1313910da4bdccb5f12b76f7bacb8005793aa53"
+        ],
+        "allocated_fees": [600],
+        "payouts": [9400],
+        "raw_blinded_m6": "02000000000200000000000000000a6a080000000000000258b824000000000000160014222222222222222222222222222222222222222200000000",
+        "m6id": "c378357f531e25dedee77a825efc53c767c2a5c146b8c06ae3d3e64a1bec1322"
+      }
+    },
+    {
+      "name": "canonical_remainder_across_templates",
+      "bundle_fee_parent_atomic": 1001,
+      "requests": [
+        {
+          "evm_block_number": 20,
+          "transaction_index": 0,
+          "evm_tx_hash": "3131313131313131313131313131313131313131313131313131313131313131",
+          "evm_log_index": 0,
+          "requester": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "parent_destination": "76a914414141414141414141414141414141414141414188ac",
+          "parent_atomic_amount": 10000,
+          "max_parent_fee": 1000
+        },
+        {
+          "evm_block_number": 20,
+          "transaction_index": 1,
+          "evm_tx_hash": "3232323232323232323232323232323232323232323232323232323232323232",
+          "evm_log_index": 0,
+          "requester": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "parent_destination": "a914424242424242424242424242424242424242424287",
+          "parent_atomic_amount": 10000,
+          "max_parent_fee": 1000
+        },
+        {
+          "evm_block_number": 20,
+          "transaction_index": 2,
+          "evm_tx_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+          "evm_log_index": 0,
+          "requester": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "parent_destination": "51204343434343434343434343434343434343434343434343434343434343434343",
+          "parent_atomic_amount": 10000,
+          "max_parent_fee": 1000
+        }
+      ],
+      "expected": {
+        "request_ids": [
+          "be012eba50211415a362c6f560df99e3fceae412826e0782d3f99f02d82cf0e7",
+          "32b2a24bc54e2b93c3dff90a266f6ecfe0e2546b52e9677118d943e14f39579f",
+          "8f15d08d49c579c2a528269f0b113620f560f3aa6a738e98e858d5c170a03467"
+        ],
+        "allocated_fees": [334, 334, 333],
+        "payouts": [9666, 9666, 9667],
+        "raw_blinded_m6": "02000000000400000000000000000a6a0800000000000003e9c2250000000000001976a914414141414141414141414141414141414141414188acc22500000000000017a914424242424242424242424242424242424242424287c325000000000000225120434343434343434343434343434343434343434343434343434343434343434300000000",
+        "m6id": "6aff8545c87c7a0ae786da81f8b078a7efb3d2b447be3cad534c3e5e47c66c11"
+      }
+    },
+    {
+      "name": "cap_redistribution_waterfill",
+      "bundle_fee_parent_atomic": 102,
+      "requests": [
+        {
+          "evm_block_number": 30,
+          "transaction_index": 0,
+          "evm_tx_hash": "5151515151515151515151515151515151515151515151515151515151515151",
+          "evm_log_index": 0,
+          "requester": "cccccccccccccccccccccccccccccccccccccccc",
+          "parent_destination": "00206161616161616161616161616161616161616161616161616161616161616161",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 1
+        },
+        {
+          "evm_block_number": 30,
+          "transaction_index": 1,
+          "evm_tx_hash": "5252525252525252525252525252525252525252525252525252525252525252",
+          "evm_log_index": 0,
+          "requester": "cccccccccccccccccccccccccccccccccccccccc",
+          "parent_destination": "00206262626262626262626262626262626262626262626262626262626262626262",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 100
+        },
+        {
+          "evm_block_number": 30,
+          "transaction_index": 2,
+          "evm_tx_hash": "5353535353535353535353535353535353535353535353535353535353535353",
+          "evm_log_index": 0,
+          "requester": "cccccccccccccccccccccccccccccccccccccccc",
+          "parent_destination": "00206363636363636363636363636363636363636363636363636363636363636363",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 100
+        }
+      ],
+      "expected": {
+        "request_ids": [
+          "56b1790db5cab0fcc17007249070948e1a75acd85d04ab52a126b3c8e2800e8b",
+          "64f75a8439bee2f9e84ab8ccb3211684a7ce7279df2a6d5d0bffde9266a74021",
+          "9771f173ccca03c476d574ba421a073613f5e68e1abad4b6e3c0118a24cafb42"
+        ],
+        "allocated_fees": [1, 51, 50],
+        "payouts": [999, 949, 950],
+        "raw_blinded_m6": "02000000000400000000000000000a6a080000000000000066e7030000000000002200206161616161616161616161616161616161616161616161616161616161616161b5030000000000002200206262626262626262626262626262626262626262626262626262626262626262b603000000000000220020636363636363636363636363636363636363636363636363636363636363636300000000",
+        "m6id": "6f7cffd7aca374e078053fd6ceafafa9138529fc316c7cc2dd160ee7fedf73e5"
+      }
+    },
+    {
+      "name": "p2pkh_exact_dust_boundary",
+      "bundle_fee_parent_atomic": 1,
+      "requests": [
+        {
+          "evm_block_number": 40,
+          "transaction_index": 0,
+          "evm_tx_hash": "7171717171717171717171717171717171717171717171717171717171717171",
+          "evm_log_index": 0,
+          "requester": "dddddddddddddddddddddddddddddddddddddddd",
+          "parent_destination": "76a914818181818181818181818181818181818181818188ac",
+          "parent_atomic_amount": 547,
+          "max_parent_fee": 1
+        }
+      ],
+      "expected": {
+        "request_ids": [
+          "c8d4d311b2d3dbb5d104b0c4ea35f8cde847c64bcab851fc30356b1d37e04001"
+        ],
+        "allocated_fees": [1],
+        "payouts": [546],
+        "raw_blinded_m6": "02000000000200000000000000000a6a08000000000000000122020000000000001976a914818181818181818181818181818181818181818188ac00000000",
+        "m6id": "86ad9e9b160d0ae2d64f958b9661ee7a932515a5c0218b62fd2e925cbe895e54"
+      }
+    },
+    {
+      "name": "identical_destinations_remain_distinct",
+      "bundle_fee_parent_atomic": 2,
+      "requests": [
+        {
+          "evm_block_number": 50,
+          "transaction_index": 0,
+          "evm_tx_hash": "9191919191919191919191919191919191919191919191919191919191919191",
+          "evm_log_index": 0,
+          "requester": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "parent_destination": "00149191919191919191919191919191919191919191",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 10
+        },
+        {
+          "evm_block_number": 50,
+          "transaction_index": 1,
+          "evm_tx_hash": "9292929292929292929292929292929292929292929292929292929292929292",
+          "evm_log_index": 0,
+          "requester": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "parent_destination": "00149191919191919191919191919191919191919191",
+          "parent_atomic_amount": 2000,
+          "max_parent_fee": 10
+        }
+      ],
+      "expected": {
+        "request_ids": [
+          "36de7ddfae33dd17ac679b907df809804bb5dc6bcadcc87468b36d114cedaeb7",
+          "660d378c683566da4b915579cb17e1a6ea965150276c6253bcc5808f2260e3c8"
+        ],
+        "allocated_fees": [1, 1],
+        "payouts": [999, 1999],
+        "raw_blinded_m6": "02000000000300000000000000000a6a080000000000000002e7030000000000001600149191919191919191919191919191919191919191cf07000000000000160014919191919191919191919191919191919191919100000000",
+        "m6id": "d654b72249f96563c4aa344c41ea521d2feb8c9ac9431589e838367d6a244c07"
+      }
+    }
+  ],
+  "negative": [
+    {
+      "name": "bare_op_true_destination",
+      "failure_semantics": "portal_revert",
+      "expected_error": "invalid_destination_template",
+      "bundle_fee_parent_atomic": 0,
+      "requests": [
+        {
+          "evm_block_number": 60,
+          "transaction_index": 0,
+          "evm_tx_hash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "evm_log_index": 0,
+          "requester": "1111111111111111111111111111111111111111",
+          "parent_destination": "51",
+          "parent_atomic_amount": 10000,
+          "max_parent_fee": 1
+        }
+      ]
+    },
+    {
+      "name": "nonminimal_p2pkh_destination",
+      "failure_semantics": "portal_revert",
+      "expected_error": "invalid_destination_template",
+      "bundle_fee_parent_atomic": 0,
+      "requests": [
+        {
+          "evm_block_number": 61,
+          "transaction_index": 0,
+          "evm_tx_hash": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+          "evm_log_index": 0,
+          "requester": "1212121212121212121212121212121212121212",
+          "parent_destination": "76a94c14" ,
+          "parent_atomic_amount": 10000,
+          "max_parent_fee": 1
+        }
+      ]
+    },
+    {
+      "name": "maximum_fee_would_make_payout_dust",
+      "failure_semantics": "portal_revert",
+      "expected_error": "dust_after_maximum_fee",
+      "bundle_fee_parent_atomic": 0,
+      "requests": [
+        {
+          "evm_block_number": 62,
+          "transaction_index": 0,
+          "evm_tx_hash": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+          "evm_log_index": 0,
+          "requester": "1313131313131313131313131313131313131313",
+          "parent_destination": "00142323232323232323232323232323232323232323",
+          "parent_atomic_amount": 294,
+          "max_parent_fee": 1
+        }
+      ]
+    },
+    {
+      "name": "bundle_fee_exceeds_sum_of_caps",
+      "failure_semantics": "bundle_ineligible",
+      "expected_error": "fee_capacity_exceeded",
+      "bundle_fee_parent_atomic": 3,
+      "requests": [
+        {
+          "evm_block_number": 63,
+          "transaction_index": 0,
+          "evm_tx_hash": "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+          "evm_log_index": 0,
+          "requester": "1414141414141414141414141414141414141414",
+          "parent_destination": "00142424242424242424242424242424242424242424",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 1
+        },
+        {
+          "evm_block_number": 63,
+          "transaction_index": 1,
+          "evm_tx_hash": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+          "evm_log_index": 0,
+          "requester": "1515151515151515151515151515151515151515",
+          "parent_destination": "00142525252525252525252525252525252525252525",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 1
+        }
+      ]
+    },
+    {
+      "name": "noncanonical_request_order",
+      "failure_semantics": "bundle_ineligible",
+      "expected_error": "noncanonical_request_order",
+      "bundle_fee_parent_atomic": 1,
+      "requests": [
+        {
+          "evm_block_number": 64,
+          "transaction_index": 1,
+          "evm_tx_hash": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7",
+          "evm_log_index": 0,
+          "requester": "1717171717171717171717171717171717171717",
+          "parent_destination": "00142727272727272727272727272727272727272727",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 10
+        },
+        {
+          "evm_block_number": 64,
+          "transaction_index": 0,
+          "evm_tx_hash": "a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6",
+          "evm_log_index": 0,
+          "requester": "1616161616161616161616161616161616161616",
+          "parent_destination": "00142626262626262626262626262626262626262626",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 10
+        }
+      ]
+    },
+    {
+      "name": "duplicate_request_id",
+      "failure_semantics": "bundle_ineligible",
+      "expected_error": "duplicate_request",
+      "bundle_fee_parent_atomic": 1,
+      "requests": [
+        {
+          "evm_block_number": 65,
+          "transaction_index": 0,
+          "evm_tx_hash": "a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8",
+          "evm_log_index": 0,
+          "requester": "1818181818181818181818181818181818181818",
+          "parent_destination": "00142828282828282828282828282828282828282828",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 10
+        },
+        {
+          "evm_block_number": 65,
+          "transaction_index": 0,
+          "evm_tx_hash": "a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8",
+          "evm_log_index": 0,
+          "requester": "1818181818181818181818181818181818181818",
+          "parent_destination": "00142828282828282828282828282828282828282828",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 10
+        }
+      ]
+    },
+    {
+      "name": "aggregate_parent_money_overflow",
+      "failure_semantics": "bundle_ineligible",
+      "expected_error": "aggregate_parent_amount_overflow",
+      "bundle_fee_parent_atomic": 0,
+      "requests": [
+        {
+          "evm_block_number": 66,
+          "transaction_index": 0,
+          "evm_tx_hash": "a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9",
+          "evm_log_index": 0,
+          "requester": "1919191919191919191919191919191919191919",
+          "parent_destination": "00142929292929292929292929292929292929292929",
+          "parent_atomic_amount": 2100000000000000,
+          "max_parent_fee": 0
+        },
+        {
+          "evm_block_number": 66,
+          "transaction_index": 1,
+          "evm_tx_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "evm_log_index": 0,
+          "requester": "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+          "parent_destination": "00142a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+          "parent_atomic_amount": 2100000000000000,
+          "max_parent_fee": 0
+        }
+      ]
+    },
+    {
+      "name": "maximum_fee_equals_amount",
+      "failure_semantics": "portal_revert",
+      "expected_error": "maximum_fee_not_below_amount",
+      "bundle_fee_parent_atomic": 0,
+      "requests": [
+        {
+          "evm_block_number": 67,
+          "transaction_index": 0,
+          "evm_tx_hash": "abababababababababababababababababababababababababababababababab",
+          "evm_log_index": 0,
+          "requester": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+          "parent_destination": "00142b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+          "parent_atomic_amount": 1000,
+          "max_parent_fee": 1000
+        }
+      ]
+    }
+  ]
+}

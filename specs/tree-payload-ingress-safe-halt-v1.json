@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "production_authorized": false,
+  "pins": {
+    "reth": "88505c7fcbfdebfd3b56d88c86b62e950043c6c4",
+    "enforcer": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1",
+    "proto": "3ffb810365073d4ced008598398d5a00eed2f2ba"
+  },
+  "ingress": {
+    "payload_type": "DrivechainBuiltPayload",
+    "service": "DrivechainPayloadServiceBuilder",
+    "route": [
+      "DrivechainPayloadIngress::insert_executed",
+      "Events::BuiltPayload",
+      "BuiltPayload::executed_block",
+      "EngineApiRequest::InsertExecutedBlock",
+      "PrevalidatedForkchoiceV1",
+      "ConsensusEngineHandle::fork_choice_updated"
+    ],
+    "stock_eth_payload_limitation": "EthBuiltPayload uses the BuiltPayload default executed_block=None; Drivechain therefore freezes a local wrapper payload and EthEngineTypes<DrivechainPayloadTypes>",
+    "forbidden": [
+      "direct canonical database mutation",
+      "synthetic canonical notification",
+      "external canonical overlay setter",
+      "private Reth field access"
+    ]
+  },
+  "crash_marker": {
+    "version": 1,
+    "content_address_fields": [
+      "candidate hash/number/parent",
+      "canonical full-block bytes SHA-256",
+      "persisted candidate SHA-256",
+      "execution witness SHA-256",
+      "sidecar SHA-256",
+      "state root",
+      "receipts root",
+      "controller before generation/commitment/head",
+      "controller after generation/commitment/head",
+      "controller transition SHA-256"
+    ],
+    "phases": [
+      "prepared",
+      "executed_blocks_inserted",
+      "forkchoice_prevalidated",
+      "forkchoice_submitted",
+      "overlay_notified",
+      "forkchoice_accepted",
+      "database_persisted",
+      "controller_and_sidecar_committed",
+      "converged",
+      "clear_marker"
+    ],
+    "rules": {
+      "controller_or_sidecar_ahead_of_database": "safe_halt",
+      "overlay_ahead_database_project_before": "await_database_persistence",
+      "database_overlay_after_project_before": "commit_controller_and_sidecar",
+      "all_after": "verify_exact_convergence_then_clear",
+      "stale_or_out_of_order_evidence": "safe_halt",
+      "duplicate": "same operation is idempotent only after all exact commitments converge",
+      "replacement": "insert full replacement suffix then one prevalidated FCU",
+      "unwind": "FCU to authenticated retained ancestor under frozen tree flags"
+    }
+  },
+  "reth_source_contract": [
+    {
+      "path": "crates/node/builder/src/launch/engine.rs",
+      "lines": "283-290,363-367",
+      "proof": "node subscribes to built payloads and forwards present executed_block as InsertExecutedBlock"
+    },
+    {
+      "path": "crates/engine/tree/src/tree/mod.rs",
+      "lines": "1551-1575",
+      "proof": "tree inserts the already executed block; the emitted CanonicalBlockAdded event is insertion evidence and not durable persistence evidence"
+    },
+    {
+      "path": "crates/engine/primitives/src/message.rs",
+      "lines": "321-347",
+      "proof": "public consensus handle owns fork_choice_updated"
+    },
+    {
+      "path": "crates/ethereum/engine-primitives/src/payload.rs",
+      "lines": "29-78,196-209",
+      "proof": "stock EthBuiltPayload has no executed result field or executed_block override"
+    }
+  ],
+  "later_acceptance": {
+    "destination": {
+      "host": "PRIMARY Windows",
+      "thread": "Continue EVM project"
+    },
+    "transfer_now": false,
+    "launch_guard": {
+      "primary_usdd_one_heavy_job_slot_released": true,
+      "minimum_fresh_primary_physical_free_bytes": 53687091200,
+      "minimum_projected_post_build_physical_free_bytes": 32212254720
+    },
+    "footprint_budget": {
+      "existing_secondary_hot_target_bytes": 25664349920,
+      "expected_incremental_build_bytes": 8589934592,
+      "worst_case_incremental_build_bytes": 21474836480,
+      "rule": "the 20-GiB bound applies only to an exact matching hot-cache key; stop before build on cache mismatch or unless fresh_free - worst_case_incremental >= 30 GiB"
+    },
+    "sequential_commands": [
+      "EVMD_ACCEPTANCE_HOST=PRIMARY_WINDOWS EVMD_USDD_HEAVY_SLOT=RELEASED python3 scripts/accept_tree_payload_capsule.py --run --capsule-manifest CAPSULE-MANIFEST.json --evidence acceptance-evidence"
+    ],
+    "oracle": [
+      "exact block/state/receipt roots",
+      "same canonical head across database/BlockchainProvider/RPC",
+      "exact canonical notification and persisted cursor",
+      "txpool canonical-head/nonce reaction",
+      "controller generation/commitment and sidecar head",
+      "no duplicate mint/burn/settlement/reservation",
+      "process restart and replacement reorg are byte/root identical",
+      "Reth/enforcer/proto pins remain exact and clean"
+    ]
+  }
+}

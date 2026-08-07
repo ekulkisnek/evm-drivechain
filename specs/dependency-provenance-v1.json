@@ -1,0 +1,100 @@
+{
+  "schema": "evm-drivechain-dependency-provenance-v1",
+  "release_candidate_authorized": false,
+  "runtime_pins": [
+    {
+      "name": "bip300301_enforcer",
+      "repository": "https://github.com/LayerTwo-Labs/bip300301_enforcer",
+      "audited_source_commit": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1",
+      "source_proto_submodule_commit": "583965e30d1117df3e92c39fc823ea25efe69528",
+      "source_commit_from_image_tag": "52dc3d4b9ad82bea30887318186cc3c6ec3c08cf",
+      "image": "ghcr.io/layertwo-labs/bip300301_enforcer@sha256:fddb89e1eae6a944bae96e4b62fd12253d5677b083e47fc0478821738d7b4730",
+      "published_image_interface_status": "observed incompatible with audited source: no sidechain-proposal creation RPC"
+    },
+    {
+      "name": "bitcoin_patched_parent",
+      "repository": "https://github.com/LayerTwo-Labs/bitcoin-patched",
+      "source_commit_from_image_tag": "8ca66e015bd3a77ac9dc25e940f59428ddfec280",
+      "image": "ghcr.io/layertwo-labs/bitcoin-patched@sha256:de4c90f4fe9cb8cd239d752910c864d0c95943b81ca64b81006552bca445e5cb"
+    },
+    {
+      "name": "reth_sdk",
+      "repository": "https://github.com/paradigmxyz/reth",
+      "release": "v2.2.0",
+      "commit": "88505c7fcbfdebfd3b56d88c86b62e950043c6c4",
+      "rust_version": "1.93",
+      "revm_version": "38.0.0",
+      "revm_primitives_version": "23.0.0",
+      "alloy_evm_version": "0.34.0",
+      "license": "MIT OR Apache-2.0",
+      "license_mit_sha256": "7a171a760acb8cb061acdb932db16e414d52380cf15e06448934da89fb97cb31",
+      "license_apache_sha256": "73464ede3d1c16e830e2ecdd27af57845d98ffa64f648380716529e8c5e1512b"
+    },
+    {
+      "name": "reth_compatibility_image",
+      "repository": "https://github.com/paradigmxyz/reth",
+      "release": "v1.10.0",
+      "image": "ghcr.io/paradigmxyz/reth@sha256:dd628fc5fdce901c9625c4d9ccb3684c1f2863ffd1b710c62c6acbb8307e8610"
+    },
+    {
+      "name": "cusf_sidechain_proto",
+      "repository": "https://github.com/LayerTwo-Labs/cusf_sidechain_proto",
+      "commit": "3ffb810365073d4ced008598398d5a00eed2f2ba",
+      "validator_proto_sha256": "9477be451dd643c9ef88314469d0f42891131c804f94527b48638d2691539c76",
+      "wallet_proto_sha256": "43cb485e148c10f69da2e01c1052a02bd0c8ebdeeb61734f314badaa2b3cefc3"
+    },
+    {
+      "name": "foundry_test_toolchain",
+      "repository": "https://github.com/foundry-rs/foundry",
+      "image": "ghcr.io/foundry-rs/foundry@sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46"
+    },
+    {
+      "name": "ethereum_execution_spec_tests",
+      "repository": "https://github.com/ethereum/execution-spec-tests",
+      "release": "v4.5.0",
+      "commit": "7abf18e1ad5970232cf2646481024d8922194ec3",
+      "asset": "fixtures_stable.tar.gz",
+      "asset_bytes": 18243310,
+      "asset_sha256": "5ef7cdacfc75fc9fd08ed538951787c7214276e95193db0264c5cc558462bdff",
+      "selection_basis": "the pinned Reth 2.2.0 Makefile freezes EEST_TESTS_TAG v4.5.0"
+    },
+    {
+      "name": "ethers_js_compatibility_client",
+      "repository": "https://github.com/ethers-io/ethers.js",
+      "package": "ethers",
+      "version": "6.17.0",
+      "package_lock_sha256": "c13a488de40a206fb3f0e970b7189e279d18d614eb71a51413a7fab98b0ad914",
+      "test_scope": "read-only chain, block, receipt, log, fee-data, deployed-code and historical genesis/imported-state compatibility against the restarted packaged daemon"
+    },
+    {
+      "name": "hardhat_compatibility_client",
+      "repository": "https://github.com/NomicFoundation/hardhat",
+      "package": "hardhat",
+      "version": "3.12.0",
+      "ethers_plugin": "@nomicfoundation/hardhat-ethers@4.0.15",
+      "package_lock_sha256": "c13a488de40a206fb3f0e970b7189e279d18d614eb71a51413a7fab98b0ad914",
+      "npm_audit_vulnerabilities": 0,
+      "test_scope": "configured external-chain identity, canonical receipt, historical state and tracing against the restarted packaged daemon"
+    },
+    {
+      "name": "safe_smart_account_compatibility",
+      "repository": "https://github.com/safe-global/safe-smart-account",
+      "package": "@safe-global/safe-smart-account",
+      "version": "1.5.0",
+      "package_lock_sha256": "c13a488de40a206fb3f0e970b7189e279d18d614eb71a51413a7fab98b0ad914",
+      "test_scope": "exact Safe and proxy-factory creation code on the packaged node plus upstream proxy setup, owner threshold, signature execution, transfer and nonce semantics"
+    },
+    {
+      "name": "blockscout_indexer",
+      "repository": "https://github.com/blockscout/blockscout",
+      "version": "9.0.2",
+      "source_revision": "ed93c12dc1835ec0e7fb3e4be3504ceb7061610e",
+      "image": "ghcr.io/blockscout/blockscout@sha256:7659f168e4e2f6b73dd559ae5278fe96ba67bc2905ea01b57a814c68adf5a9dc",
+      "platform_manifest_arm64": "sha256:b93d86aeb4764182df7a630474981e9b7c56904c94e18aa41b18129eb8117ce6",
+      "license": "GPL-3.0",
+      "test_scope": "canonical block and transaction indexing, API v2, historical/realtime ingestion and restart persistence"
+    }
+  ],
+  "workspace_lock": "Cargo.lock",
+  "unresolved_release_candidate_pins": []
+}

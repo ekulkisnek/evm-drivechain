@@ -1,0 +1,40 @@
+# Build artifacts
+/target/
+**/target/
+Cargo.lock.bak
+
+# Local runtime / node state (absolute paths, wallets, chain data)
+/runtime/
+**/.env
+**/.env.*
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Tooling caches
+/e2e/cache/
+/e2e/out/
+/e2e/node_modules/
+/work/cargo-home/
+/work/cargo-target/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Operator-local evidence noise (never commit unredacted logs)
+/evidence/local-progress/
+/evidence/drynet-campaign-*/
+/evidence/artifacts/
+/evidence/pre-l2l-audit/
+*.log
+
+# Editor / OS
+Thumbs.db

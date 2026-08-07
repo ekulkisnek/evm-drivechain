@@ -1,0 +1,55 @@
+{
+  "eth_chainId": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": "0x539"
+  },
+  "eth_blockNumber": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": "0x1"
+  },
+  "drivechain_getSupply": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "deposits": 100000,
+      "successful_withdrawals": 0,
+      "parent_fees": 0,
+      "liquid": 100000,
+      "pending": 0
+    }
+  },
+  "eth_getBlockByNumber_latest": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "hash": "0xdab76705de7aa2d4e1916a6708583d3bc91632a591f5ec88368b15caa42bd32a",
+      "parentHash": "0x1ed660e766253fcb29956e38922c9dd86bad3f6ef767eded02bcf972653339ba",
+      "sha3Uncles": "0x1dcc4de8dec75d7aab85b567b6ccd41ad312451b948a7413f0a142fd40d49347",
+      "miner": "0x4444444444444444444444444444444444444444",
+      "stateRoot": "0x8f8d8ddb83c67349b2998ae24b653ef567bb4ca595a688fbea64330ef4d1e6ab",
+      "transactionsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+      "receiptsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+      "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "difficulty": "0x0",
+      "number": "0x1",
+      "gasLimit": "0x1c9c380",
+      "gasUsed": "0x0",
+      "timestamp": "0x6a76473f",
+      "extraData": "0x77c9fc1a097523558f13eecd0bf7307a5f83cfad1ddec91ee7c84b650e8b2fe4",
+      "mixHash": "0xaed01ea388210c3c51d516955322adb866df88232df4b498c9a988ba1fe57719",
+      "nonce": "0x0000000000000000",
+      "baseFeePerGas": "0x342770c0",
+      "withdrawalsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+      "blobGasUsed": "0x0",
+      "excessBlobGas": "0x0",
+      "parentBeaconBlockRoot": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "requestsHash": "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": "0x288",
+      "uncles": [],
+      "transactions": [],
+      "withdrawals": []
+    }
+  }
+}

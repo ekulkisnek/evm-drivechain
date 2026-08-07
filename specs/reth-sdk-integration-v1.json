@@ -1,0 +1,108 @@
+{
+  "schema": "evm-drivechain-reth-sdk-integration-v1",
+  "production_authorized": false,
+  "source": {
+    "repository": "https://github.com/paradigmxyz/reth",
+    "release": "v2.2.0",
+    "commit": "88505c7fcbfdebfd3b56d88c86b62e950043c6c4",
+    "rust_version": "1.93",
+    "revm_version": "38.0.0",
+    "revm_primitives_version": "23.0.0",
+    "alloy_evm_version": "0.34.0",
+    "cargo_toml_sha256": "a0b071380222946304c3f92728d22e37c076af2317ab7f9de323ed6d3c5769f4",
+    "cargo_lock_sha256": "056a8eacc23cf855e4dee3df0f5ecc7edc3eba5fb45cca521c5f29ad25f1e365",
+    "license": "MIT OR Apache-2.0",
+    "license_mit_sha256": "7a171a760acb8cb061acdb932db16e414d52380cf15e06448934da89fb97cb31",
+    "license_apache_sha256": "73464ede3d1c16e830e2ecdd27af57845d98ffa64f648380716529e8c5e1512b"
+  },
+  "network": {
+    "sidechain_slot": 6,
+    "chain_id": 1337,
+    "protocol_version": 1,
+    "system_contract": "0x0000000000000000000000000000000000000800",
+    "semantic_system_sender": "0xffffffffffffffffffffffffffffffffffffffff",
+    "wei_per_parent_atomic_unit": 10000000000,
+    "ethereum_fork": "prague-at-genesis"
+  },
+  "sdk_composition": {
+    "node_types": "EthereumNode",
+    "preserved_components": [
+      "Ethereum transaction and block primitives",
+      "REVM Ethereum execution configuration",
+      "Ethereum transaction pool",
+      "RLPx Ethereum networking",
+      "HTTP and WebSocket Ethereum JSON-RPC",
+      "tracing, proofs, logs, receipts and archive providers"
+    ],
+    "custom_components": [
+      "Drivechain payload service",
+      "Drivechain consensus validator",
+      "BMM fork-choice driver",
+      "system-operation executor",
+      "block-sidecar storage",
+      "drivechain JSON-RPC namespace"
+    ],
+    "reference_files": [
+      {
+        "path": "examples/custom-payload-builder/src/main.rs",
+        "sha256": "c9e1ba88453a2b4f007c3e7b01d95bf5af56117bda6fd994d42eeb93de0d5552"
+      },
+      {
+        "path": "examples/node-custom-rpc/src/main.rs",
+        "sha256": "ccc15d8a8ea3123d75377cd5b6a09931c931917788014e79a3e7124aa76f05cf"
+      },
+      {
+        "path": "examples/custom-node-components/src/main.rs",
+        "sha256": "1f6e1e52462b99f8bcc76ba4540d247df83b90267cf1fdcb0f2464ecdf2c4263"
+      },
+      {
+        "path": "examples/custom-evm/src/main.rs",
+        "sha256": "3fca2b7ced20ad4aba0f86b56d6aada7322816bc3e14f7b991ff11360296ae2e"
+      }
+    ]
+  },
+  "execution_order": [
+    "validate parent anchor, sidecar and prior Drivechain state",
+    "resolve and apply authenticated bundle outcomes",
+    "apply authenticated deposits",
+    "execute ordinary Ethereum transactions",
+    "extract and validate withdrawal portal logs",
+    "commit pending-withdrawal and Drivechain roots",
+    "persist candidate block and sidecar before BMM submission"
+  ],
+  "resource_budget_gib": {
+    "source_and_cargo_inputs": 6,
+    "release_and_test_build_artifacts": 50,
+    "isolated_chain_state_and_logs": 15,
+    "compatibility_fixtures": 10,
+    "failure_and_rollback_headroom": 15,
+    "minimum_free_before_build": 96
+  },
+  "resource_guard": {
+    "build_volume": "<VOLUME>",
+    "build_root": "<VOLUME>/evmdc-slot6-reth-build",
+    "minimum_system_volume_free_gib": 8,
+    "minimum_memory_free_percent": 30,
+    "maximum_load_per_logical_cpu": 0.8,
+    "maximum_swap_used_fraction": 0.9,
+    "maximum_protected_process_cpu_percent": 50,
+    "competing_process_patterns": [
+      "verify_canonical_dropbox.py",
+      "usdd.*prover",
+      "usdd.*proof"
+    ]
+  },
+  "hard_gates": {
+    "source_pin_verified": true,
+    "license_pin_verified": true,
+    "execution_plan_resolution_implemented": true,
+    "reth_source_fetched": false,
+    "reth_sdk_crate_compiles": false,
+    "system_operations_execute_in_revm": false,
+    "portal_runtime_in_new_genesis": false,
+    "candidate_persistence_before_bmm": false,
+    "bmm_canonicalization_and_unwind": false,
+    "drivechain_rpc_registered": false,
+    "ethereum_compatibility_passed": false
+  }
+}

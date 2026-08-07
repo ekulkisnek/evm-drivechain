@@ -1,0 +1,114 @@
+# Public dry-run parent profile for EthSide supersession (slot 6 / chain 1337).
+#
+# L2L does not publish a host named "drynet"; the public Drivechain testnet is
+# SIGNET (node.signet.drivechain.info / addnode 172.105.148.135:38333). Enforcer
+# CI also has a drynet3 bitcoind flavor for offline tests.
+#
+# This compose runs a local parent+enforcer that peers to public SIGNET so the
+# EVM node can use enforcer_network=NETWORK_SIGNET with identity slot 6.
+# Docker/Colima required. LMDB needs a native-disk volume (not broken 9p).
+
+name: evmdc-ethside-drynet
+
+services:
+  mainchain:
+    image: ghcr.io/layertwo-labs/bitcoin-patched@sha256:de4c90f4fe9cb8cd239d752910c864d0c95943b81ca64b81006552bca445e5cb
+    platform: linux/amd64
+    restart: unless-stopped
+    cpus: 0.75
+    mem_limit: 1024m
+    pids_limit: 256
+    stop_grace_period: 30s
+    entrypoint: ["drivechaind"]
+    command:
+      - -datadir=/data
+      - -signet
+      - -signetblocktime=${EVMD_SIGNET_BLOCK_TIME:-600}
+      - -signetchallenge=${EVMD_SIGNET_CHALLENGE:-00148835832e28c816b7acd8fdb19772ab2199603a56}
+      - -addnode=172.105.148.135:38333
+      - -server
+      - -txindex
+      - -rest
+      - -fallbackfee=0.00021
+      - -maxtipage=999999999
+      - -rpcbind=0.0.0.0
+      - -rpcallowip=0.0.0.0/0
+      - -rpcuser=${EVMD_PARENT_RPC_USER:-evmdc}
+      - -rpcpassword=${EVMD_PARENT_RPC_PASSWORD:-evmdc-local-only}
+      - -zmqpubsequence=tcp://0.0.0.0:29000
+    volumes:
+      - ${EVMD_RUNTIME_ROOT:-./runtime/evmdc-signet}/parent:/data
+    ports:
+      - "127.0.0.1:39332:38332"
+      - "127.0.0.1:39333:38333"
+      - "127.0.0.1:39000:29000"
+    networks:
+      drynet:
+        ipv4_address: 172.31.6.2
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "drivechain-cli",
+          "-signet",
+          "-rpcuser=evmdc",
+          "-rpcpassword=evmdc-local-only",
+          "getblockchaininfo",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 60s
+
+  enforcer:
+    image: ghcr.io/layertwo-labs/bip300301_enforcer@sha256:fddb89e1eae6a944bae96e4b62fd12253d5677b083e47fc0478821738d7b4730
+    platform: linux/amd64
+    restart: unless-stopped
+    cpus: 0.75
+    pids_limit: 256
+    stop_grace_period: 30s
+    depends_on:
+      mainchain:
+        condition: service_healthy
+    command:
+      - --data-dir=/data
+      - --log-format=json
+      - --log-level=info
+      - --node-rpc-addr=mainchain:38332
+      - --node-rpc-user=${EVMD_PARENT_RPC_USER:-evmdc}
+      - --node-rpc-pass=${EVMD_PARENT_RPC_PASSWORD:-evmdc-local-only}
+      - --node-zmq-addr-sequence=tcp://mainchain:29000
+      - --p2p-broadcast-addr=172.31.6.2:38333
+      - --serve-grpc-addr=0.0.0.0:50051
+      - --serve-rpc-addr=127.0.0.1:8122
+      - --enable-wallet
+      - --enable-mempool
+      - --enable-block-template-server
+      - --wallet-auto-create
+      - --wallet-sync-source=disabled
+    volumes:
+      - ${EVMD_RUNTIME_ROOT:-./runtime/evmdc-signet}/enforcer:/data
+      - ${EVMD_RUNTIME_ROOT:-./runtime/evmdc-signet}/parent:/daemon-dir:ro
+    ports:
+      - "127.0.0.1:51051:50051"
+    networks:
+      drynet:
+        ipv4_address: 172.31.6.4
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "grpc_health_probe",
+          "-service=cusf.mainchain.v1.ValidatorService",
+          "-addr=localhost:50051",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 60s
+
+networks:
+  drynet:
+    ipam:
+      config:
+        - subnet: 172.31.6.0/24

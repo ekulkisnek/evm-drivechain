@@ -1,0 +1,67 @@
+[package]
+name = "drivechain-reth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[features]
+process-harness = []
+
+[dependencies]
+drivechain-adapter = { path = "../drivechain-adapter" }
+drivechain-controller = { path = "../drivechain-controller" }
+drivechain-engine = { path = "../drivechain-engine" }
+drivechain-rpc = { path = "../drivechain-rpc" }
+drivechain-types = { path = "../drivechain-types" }
+alloy-consensus = { version = "=2.0.4", default-features = false, features = ["std"] }
+alloy-eips = { version = "=2.0.4", default-features = false, features = ["std"] }
+alloy-genesis = { version = "=2.0.4", default-features = false, features = ["std"] }
+alloy-primitives = { version = "=1.5.7", default-features = false, features = ["std"] }
+alloy-rlp = "=0.3.15"
+alloy-rpc-types-engine = "=2.0.4"
+either = "1"
+eyre = "0.6.12"
+hex.workspace = true
+jsonrpsee = { version = "=0.26.0", features = ["http-client", "ws-client"] }
+metrics = "=0.24.3"
+reth-chain-state = { path = "../../work/upstream-reth/crates/chain-state" }
+reth-db = { path = "../../work/upstream-reth/crates/storage/db" }
+reth-ethereum = { path = "../../work/upstream-reth/crates/ethereum/reth", features = [
+    "consensus",
+    "evm",
+    "provider",
+] }
+reth-execution-types = { path = "../../work/upstream-reth/crates/evm/execution-types" }
+reth-engine-primitives = { path = "../../work/upstream-reth/crates/engine/primitives" }
+reth-ethereum-engine-primitives = { path = "../../work/upstream-reth/crates/ethereum/engine-primitives" }
+reth-node-builder = { path = "../../work/upstream-reth/crates/node/builder" }
+reth-node-api = { path = "../../work/upstream-reth/crates/node/api" }
+reth-node-core = { path = "../../work/upstream-reth/crates/node/core" }
+reth-node-ethereum = { path = "../../work/upstream-reth/crates/ethereum/node" }
+reth-payload-builder = { path = "../../work/upstream-reth/crates/payload/builder" }
+reth-payload-builder-primitives = { path = "../../work/upstream-reth/crates/payload/builder-primitives" }
+reth-payload-primitives = { path = "../../work/upstream-reth/crates/payload/primitives" }
+reth-primitives-traits = "=0.3.1"
+reth-provider = { path = "../../work/upstream-reth/crates/storage/provider" }
+reth-revm = { path = "../../work/upstream-reth/crates/revm" }
+reth-rpc-server-types = { path = "../../work/upstream-reth/crates/rpc/rpc-server-types" }
+reth-tasks = { path = "../../work/upstream-reth/crates/tasks" }
+reth-transaction-pool = { path = "../../work/upstream-reth/crates/transaction-pool" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["signal", "sync", "time"] }
+
+[dev-dependencies]
+reth-ethereum = { path = "../../work/upstream-reth/crates/ethereum/reth", features = [
+    "test-utils",
+] }
+reth-testing-utils = { path = "../../work/upstream-reth/testing/testing-utils" }
+secp256k1 = "=0.30.0"
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-util", "net", "sync"] }
+tokio-stream = { version = "=0.1.18", features = ["net"] }
+tonic.workspace = true

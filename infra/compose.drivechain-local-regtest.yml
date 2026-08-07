@@ -1,0 +1,106 @@
+# Isolated regtest parent+enforcer for full slot-6 EVM E2E with free mining.
+# Complements public SIGNET connectivity (compose.drivechain-drynet.yml).
+#
+# Uses named Docker volumes so `docker compose down -v` fully wipes chain state.
+# (Bind mounts under /Volumes can desync under Colima and retain poisoned BMM history.)
+name: evmdc-slot6-regtest
+
+services:
+  mainchain:
+    image: ghcr.io/layertwo-labs/bitcoin-patched@sha256:de4c90f4fe9cb8cd239d752910c864d0c95943b81ca64b81006552bca445e5cb
+    platform: linux/amd64
+    restart: unless-stopped
+    entrypoint: ["drivechaind"]
+    command:
+      - -datadir=/data
+      - -regtest
+      - -server
+      - -txindex
+      - -rest
+      - -fallbackfee=0.00021
+      - -maxtipage=999999999
+      - -rpcport=38332
+      - -port=38333
+      - -rpcbind=0.0.0.0
+      - -rpcallowip=0.0.0.0/0
+      - -rpcuser=evmdc
+      - -rpcpassword=evmdc-local-only
+      - -zmqpubsequence=tcp://0.0.0.0:29000
+    volumes:
+      - evmdc_slot6_regtest_parent:/data
+    ports:
+      - "127.0.0.1:49332:38332"
+      - "127.0.0.1:49333:38333"
+      - "127.0.0.1:49000:29000"
+    networks:
+      regtestnet:
+        ipv4_address: 172.31.8.12
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "drivechain-cli",
+          "-regtest",
+          "-rpcport=38332",
+          "-rpcuser=evmdc",
+          "-rpcpassword=evmdc-local-only",
+          "getblockchaininfo",
+        ]
+      interval: 5s
+      timeout: 8s
+      retries: 30
+      start_period: 15s
+
+  enforcer:
+    image: ghcr.io/layertwo-labs/bip300301_enforcer@sha256:fddb89e1eae6a944bae96e4b62fd12253d5677b083e47fc0478821738d7b4730
+    platform: linux/amd64
+    restart: unless-stopped
+    depends_on:
+      mainchain:
+        condition: service_healthy
+    command:
+      - --data-dir=/data
+      - --log-format=json
+      - --log-level=info
+      - --node-rpc-addr=mainchain:38332
+      - --node-rpc-user=evmdc
+      - --node-rpc-pass=evmdc-local-only
+      - --node-zmq-addr-sequence=tcp://mainchain:29000
+      - --p2p-broadcast-addr=172.31.8.12:38333
+      - --serve-grpc-addr=0.0.0.0:50051
+      - --serve-rpc-addr=127.0.0.1:8122
+      - --enable-wallet
+      - --enable-mempool
+      - --enable-block-template-server
+      - --wallet-auto-create
+      - --wallet-sync-source=disabled
+    volumes:
+      - evmdc_slot6_regtest_enforcer:/data
+      - evmdc_slot6_regtest_parent:/daemon-dir:ro
+    ports:
+      - "127.0.0.1:61051:50051"
+    networks:
+      regtestnet:
+        ipv4_address: 172.31.8.14
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "grpc_health_probe",
+          "-service=cusf.mainchain.v1.ValidatorService",
+          "-addr=localhost:50051",
+        ]
+      interval: 5s
+      timeout: 8s
+      retries: 30
+      start_period: 20s
+
+volumes:
+  evmdc_slot6_regtest_parent:
+  evmdc_slot6_regtest_enforcer:
+
+networks:
+  regtestnet:
+    ipam:
+      config:
+        - subnet: 172.31.8.0/24

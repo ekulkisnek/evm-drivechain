@@ -1,0 +1,73 @@
+{
+  "schema": "evmdc-ethside-supersession-identity-v1",
+  "status": "frozen-for-campaign-pending-drynet-slot-probe",
+  "production_authorized": false,
+  "supersedes": {
+    "project": "LayerTwo-Labs/ethereum-sidechain",
+    "local_reference": "https://github.com/LayerTwo-Labs/ethereum-sidechain",
+    "canonical_constants_file": "drivechain/drivechain.go",
+    "note": "We adopt their public network identity (slot, historical chain id, wei scale). We do NOT adopt their geth fork, deadbeef treasury key, or PrevMainBlockHash header mutation."
+  },
+  "identity": {
+    "bip300_sidechain_slot": 6,
+    "evm_chain_id": 1337,
+    "evm_chain_id_hex": "0x539",
+    "wei_per_parent_atomic_unit": 10000000000,
+    "parent_atomic_decimals": 8,
+    "native_currency": {
+      "name": "eCash",
+      "symbol": "XEC",
+      "decimals": 18,
+      "note": "1 parent atomic unit (sat-equivalent) = 10^10 wei; display as parent-denominated gas asset"
+    }
+  },
+  "keep_from_ours": {
+    "withdrawal_portal_address": "0x0000000000000000000000000000000000000800",
+    "execution_client": "reth-2.2.0-pinned",
+    "metadata_version": 3,
+    "sidecar_version": 2,
+    "protocol_version": 1,
+    "assembled_node_config_version": 3,
+    "safe_parent_depth": 6,
+    "finalized_parent_depth": 100,
+    "production_authorized_default": false,
+    "no_treasury_private_key": true
+  },
+  "reject_from_ethside": [
+    "TREASURY_PRIVATE_KEY deadbeef\u2026",
+    "TREASURY_ACCOUNT 0xc96aaa54e2d44c299564da76e1cd3184a2386b8d as mint authority",
+    "genesis prefund of 21e6 'BTC' on treasury",
+    "custom header field PrevMainBlockHash",
+    "geth 1.10 fork as production client",
+    "eth_deposit / eth_withdraw wallet RPCs as consensus surface",
+    "direct pre-enforcer drivechain CGO stack as sole parent truth"
+  ],
+  "replace_from_ours": {
+    "old_sidechain_slot": 250,
+    "old_evm_chain_id": 1337,
+    "old_evm_chain_id_hex": "0x539",
+    "reason": "ad-hoc disposable testnet ids; not ecosystem-canonical"
+  },
+  "chain_id_risk_note": "EthSide genesis used chainId 1337 (classic local-dev id). Adopting it maximizes continuity with historical EthSide tooling; it collides with Hardhat/Anvil defaults. Accept for supersession; document loudly in wallet metadata. A future unique chain id would break EthSide continuity.",
+  "proposal_placeholder": {
+    "sidechain_id": 6,
+    "title": "ethside-evmdc-v1",
+    "description": "EVM Drivechain superseding LayerTwo-Labs ethereum-sidechain; Reth-based; BIP300/301; chain ID 1337; slot 6; no production value until gates pass"
+  },
+  "rust_single_sources_to_edit": [
+    "crates/drivechain-reth/src/bmm.rs :: BMM_SIDECHAIN_SLOT, BMM_EVM_CHAIN_ID",
+    "crates/drivechain-reth/src/lib.rs :: EVM_CHAIN_ID, SIDECHAIN_SLOT",
+    "crates/drivechain-controller/src/portal.rs :: EVM_CHAIN_ID",
+    "crates/drivechain-types/src/lib.rs :: WEI (already 1e10 \u2014 keep)"
+  ],
+  "script_rename_targets": [
+    "scripts/preflight_slot6.py -> preflight_slot6.py (or generalize EXPECTED_SLOT)",
+    "scripts/activate_slot6.sh -> activate_slot6.sh",
+    "scripts/verify_live_testnet.sh",
+    "scripts/test_live_*.sh",
+    "manifests/sidechain-proposal-slot6-v1.json -> sidechain-proposal-slot6-v1.json",
+    "manifests/local-dev-v1.json",
+    "manifests/wallet-network-v1.json",
+    "manifests/reth-v0.1-testnet-genesis.json (regen with chainId 1337; no deadbeef treasury)"
+  ]
+}

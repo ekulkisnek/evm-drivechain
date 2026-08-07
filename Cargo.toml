@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+exclude = [
+    "fuzz",
+    "work/upstream-enforcer",
+    "work/upstream-proto",
+    "work/upstream-reth",
+]
+members = [
+    "crates/drivechain-adapter",
+    "crates/drivechain-controller",
+    "crates/drivechain-engine",
+    "crates/drivechain-reth",
+    "crates/drivechain-types",
+    "crates/drivechain-reference",
+    "crates/drivechain-rpc",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.93"
+
+[workspace.dependencies]
+hex = "0.4.3"
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+sha2 = "0.10.9"
+thiserror = "2.0.12"
+tokio = { version = "=1.51.1", features = ["macros", "rt", "time"] }
+tonic = { version = "=0.14.5", features = ["transport"] }
+tonic-prost = "=0.14.5"
+prost = "=0.14.3"
+prost-types = "=0.14.3"
