@@ -1,0 +1,43 @@
+{
+  "schema": "evmdc-withdrawal-policy-fuzz-rc-v4",
+  "production_authorized": false,
+  "target": "fuzz/fuzz_targets/withdrawal_policy.rs",
+  "target_sha256": "f747257e8f39c4c720bd0c1d977868d88f8cf7a276101505e779ff7626b77053",
+  "standalone_manifest_sha256": "8a90f1959d5e6de7fd0acdca70319753071e79eac84f7c3d6997ef2c8007e4bc",
+  "fuzz_lock_sha256": "99e7bfd3449309c1c99488f4eb18f84cd83a4a4967e53fd4eb826ef862a74860",
+  "production_lock_unchanged": true,
+  "cargo_fuzz": {
+    "version": "0.13.2",
+    "crate_sha256": "5acfd01930e49823e58c30dd8012d3338a620377d7c7d4cc140ca4b2169400e2",
+    "binary_sha256": "1ec578fb8279090a12d6a673efe121ce7b6c17e5b529927d1727fe8d741e1ea9"
+  },
+  "rustc": {
+    "version": "1.99.0-nightly",
+    "commit": "771916f9028e7fe56d2685f2c4f698de5d7d6a45",
+    "commit_date": "2026-08-08",
+    "llvm": "23.1.0"
+  },
+  "corpus_replay": {
+    "inputs_discovered": 227,
+    "runs": 228,
+    "result": "PASS"
+  },
+  "coverage_guided_run": {
+    "command": "cargo fuzz run withdrawal_policy fuzz/corpus/withdrawal_policy -- -max_total_time=120 -print_final_stats=1",
+    "seconds": 121,
+    "executed_units": 9467779,
+    "average_units_per_second": 78246,
+    "coverage_edges": 715,
+    "feature_count": 2217,
+    "new_units_added": 70,
+    "peak_rss_mb": 577,
+    "crashes": 0,
+    "timeouts": 0,
+    "sanitizer_findings": 0,
+    "terminal_log": "evidence/withdrawal-policy-fuzz-rc-v4.txt#sha256=8a5f6b148d6566dda7d0d42e985a15bc1a9d1ca95a7894068970f3ab60489ad2"
+  },
+  "final_corpus": {
+    "file_count": 273,
+    "inventory_sha256": "f33afe62689b7dab1845c5f5c63150e322a94614c585023ec86e5af151d28586"
+  }
+}

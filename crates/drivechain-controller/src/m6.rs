@@ -36,6 +36,180 @@ pub enum M6Error {
     EmptyPayoutScript,
     #[error("payout script contains {length} bytes, exceeding the limit of {max}")]
     ScriptTooLarge { length: usize, max: usize },
+    #[error("successful M6 transaction encoding is malformed or non-canonical")]
+    MalformedSuccessfulTransaction,
+    #[error("successful M6 does not match the committed blinded bundle")]
+    SuccessfulTransactionMismatch,
+    #[error("successful M6 does not reproduce the authenticated CTIP transition")]
+    CtipMismatch,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct DecodedOutput {
+    value: u64,
+    script_pubkey: Vec<u8>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct DecodedTransaction {
+    version: [u8; 4],
+    input_count: u64,
+    outputs: Vec<DecodedOutput>,
+    lock_time: [u8; 4],
+}
+
+/// Authenticate the complete parent-chain transaction returned by the stock
+/// enforcer for a successful M6. This reconstructs the BIP300 blinding
+/// relation without trusting wallet state or an operator-supplied mapping.
+///
+/// The committed blinded transaction supplies the exact payout order, scripts,
+/// amounts and fee. The canonical parent event supplies the full transaction;
+/// the authenticated CTIP snapshots bind its input-side value and output zero.
+pub fn authenticate_successful_m6(
+    blinded_transaction: &[u8],
+    full_transaction: &[u8],
+    previous_ctip_value: u64,
+    next_ctip_txid: Hash32,
+    next_ctip_vout: u32,
+    next_ctip_value: u64,
+) -> Result<u64, M6Error> {
+    if full_transaction.len() > 1_000_000 || blinded_transaction.len() > 1_000_000 {
+        return Err(M6Error::MalformedSuccessfulTransaction);
+    }
+    let blinded = decode_transaction(blinded_transaction)?;
+    let full = decode_transaction(full_transaction)?;
+    if blinded.input_count != 0
+        || full.input_count != 1
+        || blinded.version != full.version
+        || blinded.lock_time != full.lock_time
+        || blinded.outputs.len() != full.outputs.len()
+        || blinded.outputs.len() < 2
+        || blinded.outputs[0].value != 0
+        || blinded.outputs[1..] != full.outputs[1..]
+    {
+        return Err(M6Error::SuccessfulTransactionMismatch);
+    }
+    let fee_script = &blinded.outputs[0].script_pubkey;
+    if fee_script.len() != 10 || fee_script[0..2] != [0x6a, 0x08] {
+        return Err(M6Error::SuccessfulTransactionMismatch);
+    }
+    let committed_fee = u64::from_be_bytes(
+        fee_script[2..10]
+            .try_into()
+            .map_err(|_| M6Error::SuccessfulTransactionMismatch)?,
+    );
+    let payout = full.outputs[1..].iter().try_fold(0_u64, |sum, output| {
+        sum.checked_add(output.value).ok_or(M6Error::CtipMismatch)
+    })?;
+    let observed_fee = previous_ctip_value
+        .checked_sub(next_ctip_value)
+        .and_then(|spent| spent.checked_sub(payout))
+        .ok_or(M6Error::CtipMismatch)?;
+    if observed_fee != committed_fee
+        || next_ctip_vout != 0
+        || full.outputs[0].value != next_ctip_value
+        || transaction_id(full_transaction) != next_ctip_txid
+    {
+        return Err(M6Error::CtipMismatch);
+    }
+    Ok(full.outputs[0].value)
+}
+
+/// Return output zero's value from a canonical one-input successful M6.
+/// Callers must still invoke [`authenticate_successful_m6`] before accepting it.
+pub fn successful_m6_ctip_value(full_transaction: &[u8]) -> Result<u64, M6Error> {
+    let transaction = decode_transaction(full_transaction)?;
+    if transaction.input_count != 1 || transaction.outputs.len() < 2 {
+        return Err(M6Error::MalformedSuccessfulTransaction);
+    }
+    Ok(transaction.outputs[0].value)
+}
+
+fn decode_transaction(raw: &[u8]) -> Result<DecodedTransaction, M6Error> {
+    let mut position = 0_usize;
+    let version: [u8; 4] = take(raw, &mut position, 4)?.try_into().unwrap();
+    let input_count = read_compact_size(raw, &mut position)?;
+    if input_count > 1 {
+        return Err(M6Error::MalformedSuccessfulTransaction);
+    }
+    for _ in 0..input_count {
+        take(raw, &mut position, 36)?;
+        let script_len = read_compact_size(raw, &mut position)?;
+        let script_len =
+            usize::try_from(script_len).map_err(|_| M6Error::MalformedSuccessfulTransaction)?;
+        if script_len > MAX_PAYOUT_SCRIPT_BYTES {
+            return Err(M6Error::MalformedSuccessfulTransaction);
+        }
+        take(raw, &mut position, script_len)?;
+        take(raw, &mut position, 4)?;
+    }
+    let output_count = read_compact_size(raw, &mut position)?;
+    let output_count =
+        usize::try_from(output_count).map_err(|_| M6Error::MalformedSuccessfulTransaction)?;
+    if output_count == 0 || output_count > MAX_M6_PAYOUTS + 1 {
+        return Err(M6Error::MalformedSuccessfulTransaction);
+    }
+    let mut outputs = Vec::with_capacity(output_count);
+    for _ in 0..output_count {
+        let value = u64::from_le_bytes(take(raw, &mut position, 8)?.try_into().unwrap());
+        let script_len = read_compact_size(raw, &mut position)?;
+        let script_len =
+            usize::try_from(script_len).map_err(|_| M6Error::MalformedSuccessfulTransaction)?;
+        if script_len > MAX_PAYOUT_SCRIPT_BYTES {
+            return Err(M6Error::MalformedSuccessfulTransaction);
+        }
+        let script_pubkey = take(raw, &mut position, script_len)?.to_vec();
+        outputs.push(DecodedOutput {
+            value,
+            script_pubkey,
+        });
+    }
+    let lock_time: [u8; 4] = take(raw, &mut position, 4)?.try_into().unwrap();
+    if position != raw.len() {
+        return Err(M6Error::MalformedSuccessfulTransaction);
+    }
+    Ok(DecodedTransaction {
+        version,
+        input_count,
+        outputs,
+        lock_time,
+    })
+}
+
+fn take<'a>(raw: &'a [u8], position: &mut usize, length: usize) -> Result<&'a [u8], M6Error> {
+    let end = position
+        .checked_add(length)
+        .ok_or(M6Error::MalformedSuccessfulTransaction)?;
+    let bytes = raw
+        .get(*position..end)
+        .ok_or(M6Error::MalformedSuccessfulTransaction)?;
+    *position = end;
+    Ok(bytes)
+}
+
+fn read_compact_size(raw: &[u8], position: &mut usize) -> Result<u64, M6Error> {
+    let prefix = take(raw, position, 1)?[0];
+    match prefix {
+        0..=252 => Ok(u64::from(prefix)),
+        0xfd => {
+            let value = u16::from_le_bytes(take(raw, position, 2)?.try_into().unwrap());
+            (value >= 253)
+                .then_some(u64::from(value))
+                .ok_or(M6Error::MalformedSuccessfulTransaction)
+        }
+        0xfe => {
+            let value = u32::from_le_bytes(take(raw, position, 4)?.try_into().unwrap());
+            (value > u16::MAX as u32)
+                .then_some(u64::from(value))
+                .ok_or(M6Error::MalformedSuccessfulTransaction)
+        }
+        0xff => {
+            let value = u64::from_le_bytes(take(raw, position, 8)?.try_into().unwrap());
+            (value > u32::MAX as u64)
+                .then_some(value)
+                .ok_or(M6Error::MalformedSuccessfulTransaction)
+        }
+    }
 }
 
 /// Backward-compatible one-output constructor.
@@ -278,5 +452,104 @@ mod tests {
         // Version and empty-input count occupy five bytes. The 253 total
         // outputs are then encoded canonically as fd fd00.
         assert_eq!(&result.raw_transaction[5..8], &[0xfd, 0xfd, 0x00]);
+    }
+
+    fn finalized_transaction(blinded: &[u8], ctip_value: u64) -> Vec<u8> {
+        let decoded = decode_transaction(blinded).unwrap();
+        let mut raw = decoded.version.to_vec();
+        raw.push(1);
+        raw.extend_from_slice(&[0x11; 32]);
+        raw.extend_from_slice(&0_u32.to_le_bytes());
+        raw.push(0);
+        raw.extend_from_slice(&u32::MAX.to_le_bytes());
+        compact_size(&mut raw, decoded.outputs.len() as u64);
+        append_output(&mut raw, ctip_value, &[0xb4, 0x00, 0x06]);
+        for output in &decoded.outputs[1..] {
+            append_output(&mut raw, output.value, &output.script_pubkey);
+        }
+        raw.extend_from_slice(&decoded.lock_time);
+        raw
+    }
+
+    #[test]
+    fn authenticates_complete_successful_m6_against_blinded_bytes_and_ctip() {
+        let blinded = construct_blinded_m6_outputs(
+            1_000,
+            &[
+                M6Payout {
+                    value_parent_atomic: 50_000,
+                    script_pubkey: &[0x51],
+                },
+                M6Payout {
+                    value_parent_atomic: 70_000,
+                    script_pubkey: &[0x52, 0x53],
+                },
+            ],
+        )
+        .unwrap();
+        let previous = 1_000_000;
+        let next = previous - 120_000 - 1_000;
+        let full = finalized_transaction(&blinded.raw_transaction, next);
+        authenticate_successful_m6(
+            &blinded.raw_transaction,
+            &full,
+            previous,
+            transaction_id(&full),
+            0,
+            next,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn successful_m6_authentication_rejects_every_material_mismatch() {
+        let blinded = construct_blinded_m6(1_000, 50_000, &[0x51]).unwrap();
+        let previous = 100_000;
+        let next = 49_000;
+        let full = finalized_transaction(&blinded.raw_transaction, next);
+        let txid = transaction_id(&full);
+
+        let mut changed_payout = full.clone();
+        let payout_value_offset = 4 + 1 + 36 + 1 + 4 + 1 + 8 + 1 + 3;
+        changed_payout[payout_value_offset] ^= 1;
+        assert_eq!(
+            authenticate_successful_m6(
+                &blinded.raw_transaction,
+                &changed_payout,
+                previous,
+                transaction_id(&changed_payout),
+                0,
+                next,
+            ),
+            Err(M6Error::SuccessfulTransactionMismatch)
+        );
+        assert_eq!(
+            authenticate_successful_m6(&blinded.raw_transaction, &full, previous, txid, 1, next,),
+            Err(M6Error::CtipMismatch)
+        );
+        assert_eq!(
+            authenticate_successful_m6(
+                &blinded.raw_transaction,
+                &full,
+                previous,
+                [0x99; 32],
+                0,
+                next,
+            ),
+            Err(M6Error::CtipMismatch)
+        );
+        let mut noncanonical = full.clone();
+        noncanonical.push(0);
+        assert_eq!(
+            authenticate_successful_m6(
+                &blinded.raw_transaction,
+                &noncanonical,
+                previous,
+                transaction_id(&noncanonical),
+                0,
+                next,
+            ),
+            Err(M6Error::MalformedSuccessfulTransaction)
+        );
     }
 }

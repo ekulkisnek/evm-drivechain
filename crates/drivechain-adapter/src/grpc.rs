@@ -118,9 +118,11 @@ impl GrpcEnforcerAdapter {
                 ctip_lookup: true,
                 bundle_details: false,
                 bmm_submission: true,
-                // The pinned wallet handler validates and stores an M6, but
-                // its transaction broadcast call is disabled in source.
-                bundle_broadcast: false,
+                // The pinned wallet handler validates and durably registers
+                // the blinded M6. Withdrawal bundles are not ordinary mempool
+                // transactions; this registration is the protocol operation
+                // exercised by the upstream success/expiry integration lanes.
+                bundle_broadcast: true,
             },
         })
     }

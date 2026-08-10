@@ -82,6 +82,31 @@ impl MonetaryState {
         self.bundles.get(&key(id))
     }
 
+    pub fn request(&self, id: &Hash32) -> Option<&RequestRecord> {
+        self.requests.get(&key(id))
+    }
+
+    pub fn bundle_id_for_request(&self, request_id: Hash32) -> Option<Hash32> {
+        match self.requests.get(&key(&request_id))?.state {
+            RequestState::Bundled { bundle_id } | RequestState::Succeeded { bundle_id } => {
+                Some(bundle_id)
+            }
+            RequestState::Requested => None,
+            RequestState::Requeued => self
+                .bundles
+                .values()
+                .filter(|record| {
+                    record
+                        .bundle
+                        .requests
+                        .iter()
+                        .any(|request| request.id().ok() == Some(request_id))
+                })
+                .max_by_key(|record| record.bundle.sequence)
+                .and_then(|record| record.bundle.id().ok()),
+        }
+    }
+
     pub fn bundle_id_by_m6id(&self, m6id: Hash32) -> Option<Hash32> {
         let mut matching = self
             .bundles

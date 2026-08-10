@@ -1,0 +1,58 @@
+{
+  "schema": "evm-drivechain-withdrawal-bundle-evidence-v1",
+  "result": "pass",
+  "trust_model": {
+    "bundle_construction": "canonical sidechain withdrawal requests, FIFO selection, frozen fee/weight policy and byte-exact blinded M6 bytes",
+    "parent_authentication": "canonical stock-enforcer Submitted, Succeeded and Failed events plus CTIP snapshots",
+    "join_key": "display-order SHA256d M6ID",
+    "operator_or_wallet_inference": false,
+    "stock_bundle_lookup_required_for_consensus": false
+  },
+  "authenticated_success_invariants": [
+    "the submitted M6ID identifies the sole active locally reconstructed bundle",
+    "the successful parent transaction has exactly one input and reproduces every committed payout output byte-for-byte and in order",
+    "the blinded fee commitment equals previous CTIP value minus next CTIP value minus payouts",
+    "the successful transaction ID and output zero exactly equal the authenticated next CTIP",
+    "the CTIP sequence advances exactly once",
+    "submission and terminal cursors, replacement lineage, full successful transaction and CTIP before/after are journaled atomically"
+  ],
+  "fail_closed_cases": [
+    "unknown or duplicate submission",
+    "outcome without authenticated submission",
+    "contradictory or duplicate terminal outcome",
+    "malformed or trailing transaction bytes",
+    "M6ID, payout, fee, transaction ID, CTIP output or sequence mismatch",
+    "candidate execution plan disagrees with persisted terminal evidence"
+  ],
+  "tests": [
+    {
+      "command": "cargo test -p drivechain-controller --locked --offline --jobs 1",
+      "result": "50 passed; 0 failed; 1 intentional worker ignored"
+    },
+    {
+      "command": "cargo test -p drivechain-rpc --locked --offline --jobs 1",
+      "result": "3 passed; 0 failed"
+    },
+    {
+      "command": "cargo test -p drivechain-reth --lib --locked --offline --jobs 1",
+      "result": "59 passed; 0 failed; 1 intentional worker ignored"
+    },
+    {
+      "command": "cargo test -p drivechain-reth --test reth_rehydrator --locked --offline --jobs 1",
+      "result": "9 passed; 0 failed"
+    },
+    {
+      "command": "cargo clippy -p drivechain-controller -p drivechain-rpc -p drivechain-reth --lib --locked --offline --jobs 1 -- -D warnings",
+      "result": "pass"
+    }
+  ],
+  "source_sha256": {
+    "crates/drivechain-controller/src/journal.rs": "bafabe6fb0acebfa7d2c02c0785918290ef07083b7d32e78d42af32caa817407",
+    "crates/drivechain-controller/src/m6.rs": "dbd454662e50a829504c558a7d48714aa98ca5af9221448004b8d9bc6fca5a41",
+    "crates/drivechain-reth/src/candidate_builder.rs": "7ade76fad06aaa58aff81a7ac474ddde4b42a28dd824db32d79502a369d6e184",
+    "crates/drivechain-reth/src/daemon.rs": "53a5fa3db99a421eb351f4cece6374b5c14426a0693903fc0d3340235d481c70",
+    "crates/drivechain-rpc/src/lib.rs": "c70176012f6d5b1047c869d27eb58ac9b679db2eba5110416645b947d191fa2a",
+    "crates/drivechain-reth/tests/reth_rehydrator.rs": "772788b82e4f2fc25401e35a9040cf077499b5cdd28f1f359d3c8fff002e3f83"
+  },
+  "remaining_observability_limit": "The pinned stock API still lacks convenient complete bundle-detail and definitive bid-status lookup. Those methods remain unsupported and fail closed, but are no longer a consensus dependency because complete sidechain bundle material and replacement lineage are deterministic, persisted and joined to authenticated parent lifecycle events by M6ID."
+}

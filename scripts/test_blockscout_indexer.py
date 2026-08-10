@@ -2,15 +2,20 @@
 """Validate Blockscout indexing against the isolated chain-1337 RPC."""
 
 import json
+import os
 import sys
 import urllib.request
 
 
-API = "http://127.0.0.1:14000/api/v2"
-RPC = "http://127.0.0.1:18545"
-EXPECTED_CHAIN_ID = 1337
-EXPECTED_BLOCK = 13
-EXPECTED_TRANSACTION = "0xc24c64b91a627dbc4c09c9fc1de0878dae39f3c93b5cadfc0ba6148b5ee349a7"
+API = os.environ.get("EVMDC_BLOCKSCOUT_API", "http://127.0.0.1:14000/api/v2")
+RPC = os.environ.get("EVMDC_RPC_URL", "http://127.0.0.1:18545")
+EXPECTED_CHAIN_ID = int(os.environ.get("EVMDC_CHAIN_ID", "1337"))
+EXPECTED_BLOCK = int(os.environ.get("EVMDC_EXPECTED_BLOCK", "13"))
+EXPECTED_TRANSACTION = os.environ.get(
+    "EVMDC_TRANSACTION_HASH",
+    "0xc24c64b91a627dbc4c09c9fc1de0878dae39f3c93b5cadfc0ba6148b5ee349a7",
+)
+MINIMUM_INDEXED_BLOCKS = int(os.environ.get("EVMDC_MINIMUM_INDEXED_BLOCKS", "21"))
 
 
 def get(path: str):
@@ -48,7 +53,10 @@ def main() -> None:
         raise RuntimeError("indexed transaction hash mismatch")
     if canonical["transactions"][0]["hash"].lower() != EXPECTED_TRANSACTION:
         raise RuntimeError("canonical transaction hash mismatch")
-    if int(stats["total_blocks"]) < 21 or int(stats["total_transactions"]) < 1:
+    if (
+        int(stats["total_blocks"]) < MINIMUM_INDEXED_BLOCKS
+        or int(stats["total_transactions"]) < 1
+    ):
         raise RuntimeError("bounded historical range not indexed")
     print(
         json.dumps(

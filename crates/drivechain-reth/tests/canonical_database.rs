@@ -51,7 +51,7 @@ const BMM_PARENT_B: [u8; 32] = [0xa3; 32];
 
 fn portal_runtime() -> Bytes {
     let artifact: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../e2e/out/WithdrawalPortal.sol/WithdrawalPortal.json"
+        "../../../../e2e/out/WithdrawalPortal.sol/WithdrawalPortal.json"
     ))
     .unwrap();
     let object = artifact["deployedBytecode"]["object"]

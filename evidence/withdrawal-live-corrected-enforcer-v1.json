@@ -1,0 +1,76 @@
+{
+  "schema": "evmdc-withdrawal-live-corrected-enforcer-v1",
+  "status": "PASS",
+  "production_authorized": false,
+  "network": {
+    "kind": "private-regtest",
+    "sidechain_slot": 6,
+    "evm_chain_id": 1337
+  },
+  "authenticated_sources": {
+    "enforcer_commit": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1",
+    "mempool_commit": "47c4309848216bfbd15b9d0733d9cf39e8e7b9d4",
+    "rust": "1.88.0",
+    "enforcer_binary_sha256": "995bcafc798a9013843895f4502c5646fe603145ef61891283f34397bc522d0a"
+  },
+  "required_corrections": [
+    {
+      "path": "patches/enforcer-ctip-output-zero-v1.patch",
+      "sha256": "89903852a163fcda4bbcd6a7a6582c48859de3e51ea94f7ce5c4be6b94d2752d"
+    },
+    {
+      "path": "patches/enforcer-blinded-m6-decode-v1.patch",
+      "sha256": "368f1f627ec61c6a69e7dfa56df1f196c338e6e08a56650b8672f7697c56261d"
+    },
+    {
+      "path": "patches/cusf-enforcer-mempool-reorg-idempotency-v1.patch",
+      "sha256": "6a7dd2f82597d1ce44f90b23eebf86a21fd5c34cea96d197fd5abc261241f02a"
+    }
+  ],
+  "lifecycle": {
+    "slot_activation_blocks": 7,
+    "deposit": {
+      "txid": "3046f19c3ff665824f09d37f56887120eb4955dcc9e303be766c392c547087b3",
+      "value_parent_atomic": 200000,
+      "sequence": 0
+    },
+    "bundle": {
+      "m6id": "2387e7643253cd1f75e20850373365a35a6924b76697faa7845068801f1bb638",
+      "consensus_m6id": "38b61b1f80685084a7fa9766b724695aa36533375008e2751fcd533264e78723",
+      "blinded_vector_sha256": "bd3473c2fdffe32a930ceb05c1b60a02c1b4651c44f0c8d94ccb23ae43f90a80",
+      "payout_parent_atomic": 26000,
+      "fee_parent_atomic": 1000,
+      "success_voting_blocks": 8
+    },
+    "success": {
+      "parent_block_hash": "40161717771617b1ef3c0afb96e98241909192df76e5e5ae7d9ec6b8f44bca06",
+      "parent_height": 432,
+      "transaction_id": "c3112e9e23aa3ca8ffae68632412407d65e177f67d953dd6398d08681a43c431",
+      "transaction_hex": "0200000001b38770542c396c76be03e3c9dc5549eb207188567fd3094f8265f63f9cf146300000000000ffffffff02c8a302000000000004b40106519065000000000000160014535353535353535353535353535353535353535300000000",
+      "decoded_transaction_sha256": "947d94bf95e464ab1e7fa46a79841f794dcbb4d21ed160fe897b811898b7b2eb",
+      "ctip_vout": 0,
+      "ctip_value_parent_atomic": 173000,
+      "payout_vout": 1,
+      "payout_value_parent_atomic": 26000,
+      "sequence": 1
+    },
+    "value_conservation": "200000 - 26000 - 1000 = 173000",
+    "reorg": {
+      "disconnect_without_process_exit": "PASS",
+      "reverted_ctip_value_parent_atomic": 200000,
+      "reverted_sequence": 0,
+      "reconsider_without_process_exit": "PASS",
+      "restored_ctip_value_parent_atomic": 173000,
+      "restored_sequence": 1
+    }
+  },
+  "negative_oracles": {
+    "stock_zero_input_decoder_rejected_canonical_m6": "PASS",
+    "strict_decoder_rejects_nonzero_inputs": "PASS",
+    "strict_decoder_rejects_nonminimal_compact_size": "PASS",
+    "strict_decoder_rejects_trailing_bytes": "PASS",
+    "unpatched_mempool_duplicate_caused_fail_closed_exit": "PASS",
+    "patched_duplicate_delivery_is_idempotent": "PASS"
+  },
+  "claim": "The complete authenticated withdrawal submission, miner-vote success, full M6 transaction, CTIP output-zero accounting and live disconnect/reconsider lifecycle pass on private regtest with the three exact corrections. Production remains unauthorized until these corrections are accepted/pinned and all independent/public gates pass."
+}

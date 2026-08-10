@@ -1,0 +1,45 @@
+{
+  "schema": "evmdc-client-compatibility-live-v1",
+  "production_authorized": false,
+  "chain_id": 1337,
+  "canonical_block": 1,
+  "canonical_block_hash": "0x78d715c5fc2308ba062cc1c191a9eaf7d1f7fca2b1526faeba60d2edd0725d84",
+  "transaction_hash": "0x14853119293b59154b5d4d6b99975097c650b85a351898db9110c7c9787021a4",
+  "portal_address": "0x0000000000000000000000000000000000000800",
+  "packaged_daemon_test": {
+    "command": "cargo test -p drivechain-reth --test reth_rehydrator packaged_private_verifier_launches_reconciles_and_stops_cleanly --locked --offline --jobs 1 -- --nocapture",
+    "result": "1 passed; 0 failed; 8 filtered out",
+    "seconds": 505.85,
+    "post_client_checks": "restart, greater-work parent replacement and atomic Reth/controller/sidecar unwind passed"
+  },
+  "clients": {
+    "viem_2_55_11": "evidence/client-compat-v1/viem.txt#sha256=21dbcf9c6f1be6634a27b5eee5993d22f62e96358e49f8fc1aa855b0f553b374",
+    "web3_py_7_16_0": "evidence/client-compat-v1/web3py.txt#sha256=0660e3a27da3e8f60065922b265d6a3ba2d5bf5eed08ca490ba7bc415723aec8",
+    "ethers_6_17_0": "evidence/client-compat-v1/ethers.txt#sha256=d4c7fa4f578481eb252bb3292f967c8d25b6af7c8f3cb1a4520667888040fc66",
+    "hardhat_3_12_0_safe_1_5_0": "evidence/client-compat-v1/hardhat.txt#sha256=76fe106edba0baa0d9a8756c41d7d28bb7767e22add3676ae7a829d4479c1569"
+  },
+  "blockscout": {
+    "image": "ghcr.io/blockscout/blockscout@sha256:7659f168e4e2f6b73dd559ae5278fe96ba67bc2905ea01b57a814c68adf5a9dc",
+    "postgres_image": "postgres@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193",
+    "initial": "evidence/client-compat-v1/blockscout-initial.txt#sha256=c78c84e9c07b37417b897be747552ad6590a936412eb78103de16bfbf1b154bc",
+    "restart": "evidence/client-compat-v1/blockscout-restart.txt#sha256=33d25054b97c05b01909dd1825881620fd04ad5615910aeccc8d3f6bacd5bdf6",
+    "result": "two canonical blocks and one transaction indexed; API v2 retained exact block and transaction after backend restart"
+  },
+  "covered_rpc": [
+    "eth_chainId",
+    "eth_blockNumber",
+    "eth_getBlockByNumber",
+    "eth_getTransactionReceipt",
+    "eth_getLogs",
+    "eth_feeHistory",
+    "eth_getProof",
+    "eth_getCode",
+    "eth_getTransactionCount",
+    "eth_estimateGas",
+    "debug_traceTransaction"
+  ],
+  "remaining_external_compatibility": [
+    "an injected EIP-1193 browser wallet was not installed on the qualification host",
+    "no physical hardware wallet was attached"
+  ]
+}

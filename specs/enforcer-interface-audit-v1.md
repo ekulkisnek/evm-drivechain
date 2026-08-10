@@ -63,6 +63,12 @@ consensus, provided it implements these fail-closed rules:
    authenticated hash rather than trusting response length.
 8. Wallet RPC responses prove submission only. Canonical inclusion is learned
    again through the validator interface.
+   `BroadcastWithdrawalBundle` is the pinned protocol's bundle-registration
+   operation: it validates the blinded M6 and stores it for miner voting. The
+   commented ordinary-transaction broadcast call is irrelevant because a
+   blinded M6 is not an ordinary mempool transaction. Upstream integration
+   tests exercise this exact registration through submitted, expired and
+   successful terminal events.
 9. Decode `SidechainDescription` as a consensus-encoded byte vector before
    hashing it; its `ConsensusHex` value includes a CompactSize length prefix.
 10. Store LMDB data on a filesystem with native `mmap` semantics. macOS-to-VM
@@ -79,8 +85,11 @@ but should become explicit APIs before uncapped value:
 - an explicit canonical event cursor/root in historical and streaming results;
 - transaction/output positions for all event types, or a normative guarantee
   that `BlockInfo.events` is permanent consensus order;
-- complete withdrawal-bundle lookup by M6ID, including raw transaction,
-  blinded ID, status, request mapping, fee, and replacement relation;
+- convenient withdrawal-bundle lookup by M6ID. It is no longer a consensus
+  dependency: the sidechain persists deterministic raw bundle bytes, request
+  mapping, fee and replacement lineage, then joins them by M6ID to canonical
+  submitted/terminal events, the complete successful transaction and CTIP
+  snapshots. A lookup remains desirable for independent observability;
 - explicit proposal hash/description hash in active-sidechain responses;
 - machine-readable distinction between temporary unavailability, unknown data,
   invalid request, and permanent incompatibility.
@@ -90,5 +99,22 @@ but should become explicit APIs before uncapped value:
   lacked both sidechain-proposal creation methods, while the pinned source
   commit exposed `CreateSidechainProposal`.
 
-Until these are frozen, the integration is suitable for local development and
-interface experiments, not persistent public testnet genesis.
+The compatibility wrapper freezes the safety-critical rules above. Persistent
+public testnet genesis still requires the separately listed audit, independent
+operator and public qualification gates; convenience lookup and structured
+errors remain upstream-quality improvements rather than guessed inputs.
+
+## Corrected runtime qualification
+
+Private-regtest qualification found three runtime defects outside the wrapper boundary. The exact
+correction set is content-addressed under `patches/`: the wallet RPC must decode canonical
+zero-input blinded M6 bytes without treating `00 02` as a SegWit marker/flag; the next CTIP must
+always record treasury output zero; and duplicate M6 delivery during block disconnect must be
+idempotent rather than terminating the enforcer. With all three corrections, an authenticated
+deposit of 200,000 parent atomic units produced a 26,000 payout, 1,000 fee and 173,000 output-zero
+CTIP, then reverted to 200,000/sequence 0 and reconsidered to 173,000/sequence 1 without process
+exit. The exact lifecycle is frozen in `evidence/withdrawal-live-corrected-enforcer-v1.json`.
+
+These patches do not change parent-chain consensus, but they are production dependencies until an
+upstream release contains equivalent reviewed fixes. A stock binary lacking any correction must
+fail capability/preflight qualification and must not process production withdrawals.

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import subprocess
 import sys
 from pathlib import Path
@@ -12,11 +13,19 @@ from pathlib import Path
 RETH = "88505c7fcbfdebfd3b56d88c86b62e950043c6c4"
 ENFORCER = "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1"
 PROTO = "3ffb810365073d4ced008598398d5a00eed2f2ba"
+PROVENANCE_SHA256 = "b50c061c47c663d5d36699a35e5d343a91b01725a76f56e8bc1343127f8c3253"
 
 
 def source_pin(root: Path, path: Path, component: str) -> str:
     """Resolve a source pin from Git or the authenticated stripped capsule."""
     try:
+        top = subprocess.check_output(
+            ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        if Path(top).resolve() != path.resolve():
+            raise subprocess.CalledProcessError(1, "nested source has no independent Git identity")
         return subprocess.check_output(
             ["git", "-C", str(path), "rev-parse", "HEAD"],
             text=True,
@@ -39,7 +48,25 @@ def source_pin(root: Path, path: Path, component: str) -> str:
             )
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
-            return ""
+            # Normal source checkouts retain the authenticated dependency record
+            # but not nested .git transport metadata. Bind that exact record by
+            # digest; never accept a declaration-only or modified provenance file.
+            provenance_path = root / "specs/dependency-provenance-v1.json"
+            try:
+                provenance_bytes = provenance_path.read_bytes()
+                if hashlib.sha256(provenance_bytes).hexdigest() != PROVENANCE_SHA256:
+                    return ""
+                provenance = json.loads(provenance_bytes)
+                names = {
+                    "reth": ("reth_sdk", "commit"),
+                    "enforcer": ("bip300301_enforcer", "audited_source_commit"),
+                    "proto": ("cusf_sidechain_proto", "commit"),
+                }
+                name, field = names[component]
+                entry = next(item for item in provenance["runtime_pins"] if item["name"] == name)
+                return str(entry[field])
+            except (OSError, KeyError, StopIteration, json.JSONDecodeError):
+                return ""
         if manifest.get("ambiguity_count") != 0:
             return ""
         return str(manifest.get("aggregate_contract", {}).get("pins", {}).get(component, ""))

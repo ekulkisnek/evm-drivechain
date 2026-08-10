@@ -1,0 +1,138 @@
+diff --git a/lib/server/wallet/grpc.rs b/lib/server/wallet/grpc.rs
+index 477e504..d533863 100644
+--- a/lib/server/wallet/grpc.rs
++++ b/lib/server/wallet/grpc.rs
+@@ -1,7 +1,17 @@
+-use std::{borrow::Cow, collections::HashMap, str::FromStr, sync::Arc};
++use std::{
++    borrow::Cow,
++    collections::HashMap,
++    io::{Cursor, Error as IoError, ErrorKind, Read as _},
++    str::FromStr,
++    sync::Arc,
++};
+ 
+ use bdk_wallet::bip39::Mnemonic;
+-use bitcoin::{Address, Amount, BlockHash, Transaction, hashes::Hash as _};
++use bitcoin::{
++    Address, Amount, BlockHash, Transaction,
++    consensus::{Decodable as _, encode::VarInt},
++    hashes::Hash as _,
++};
+ use futures::{
+     StreamExt as _,
+     stream::{BoxStream, FusedStream},
+@@ -37,6 +47,46 @@ use crate::{
+     wallet::{CreateTransactionParams, error::WalletInitialization},
+ };
+ 
++fn decode_blinded_m6_transaction(bytes: &[u8]) -> Result<Transaction, IoError> {
++    let invalid = |message: String| IoError::new(ErrorKind::InvalidData, message);
++    let mut cursor = Cursor::new(bytes);
++    let version = bitcoin::transaction::Version::consensus_decode(&mut cursor)
++        .map_err(|err| invalid(err.to_string()))?;
++    let input_count =
++        VarInt::consensus_decode(&mut cursor).map_err(|err| invalid(err.to_string()))?;
++    if input_count.0 != 0 {
++        return Err(invalid("blinded M6 must have zero inputs".to_owned()));
++    }
++    let output_count =
++        VarInt::consensus_decode(&mut cursor).map_err(|err| invalid(err.to_string()))?;
++    let output_count = usize::try_from(output_count.0)
++        .map_err(|_| invalid("blinded M6 output count exceeds usize".to_owned()))?;
++    if !(2..=10_000).contains(&output_count) {
++        return Err(invalid(
++            "blinded M6 output count is outside the accepted range".to_owned(),
++        ));
++    }
++    let mut output = Vec::with_capacity(output_count);
++    for _ in 0..output_count {
++        output.push(
++            bitcoin::TxOut::consensus_decode(&mut cursor)
++                .map_err(|err| invalid(err.to_string()))?,
++        );
++    }
++    let lock_time = bitcoin::absolute::LockTime::consensus_decode(&mut cursor)
++        .map_err(|err| invalid(err.to_string()))?;
++    let mut trailing = [0_u8; 1];
++    if cursor.read(&mut trailing)? != 0 {
++        return Err(invalid("blinded M6 has trailing bytes".to_owned()));
++    }
++    Ok(Transaction {
++        version,
++        lock_time,
++        input: Vec::new(),
++        output,
++    })
++}
++
+ /// Stream (non-)confirmations for a sidechain proposal
+ fn stream_proposal_confirmations(
+     validator: &crate::validator::Validator,
+@@ -296,14 +346,13 @@ impl WalletService for crate::wallet::Wallet {
+         };
+         let transaction_bytes = transaction
+             .ok_or_else(|| missing_field::<BroadcastWithdrawalBundleRequest>("transaction"))?;
+-        let transaction: Transaction = bitcoin::consensus::deserialize(&transaction_bytes)
+-            .map_err(|err| {
+-                invalid_field_value::<BroadcastWithdrawalBundleRequest, _>(
+-                    "transaction",
+-                    &hex::encode(&transaction_bytes),
+-                    err,
+-                )
+-            })?;
++        let transaction = decode_blinded_m6_transaction(&transaction_bytes).map_err(|err| {
++            invalid_field_value::<BroadcastWithdrawalBundleRequest, _>(
++                "transaction",
++                &hex::encode(&transaction_bytes),
++                err,
++            )
++        })?;
+         let transaction: BlindedM6 =
+             Cow::<Transaction>::Owned(transaction)
+                 .try_into()
+@@ -822,6 +871,44 @@ impl WalletService for crate::wallet::Wallet {
+     }
+ }
+ 
++#[cfg(test)]
++mod blinded_m6_decode_tests {
++    use super::decode_blinded_m6_transaction;
++    use crate::types::BlindedM6;
++    use std::borrow::Cow;
++
++    const CANONICAL: &str = "02000000000200000000000000000a6a0800000000000003e8a861000000000000160014525252525252525252525252525252525252525200000000";
++
++    #[test]
++    fn canonical_zero_input_transaction_round_trips_and_validates() {
++        let bytes = hex::decode(CANONICAL).unwrap();
++        let transaction = decode_blinded_m6_transaction(&bytes).unwrap();
++        assert_eq!(
++            transaction.compute_txid().to_string(),
++            "67c45f44a7bce5e3e6998b94ab4699b4a6fb0f742983daca7865a09719647d14"
++        );
++        BlindedM6::try_from(Cow::Owned(transaction)).unwrap();
++    }
++
++    #[test]
++    fn nonzero_inputs_nonminimal_counts_and_trailing_bytes_are_rejected() {
++        let canonical = hex::decode(CANONICAL).unwrap();
++
++        let mut nonzero_inputs = canonical.clone();
++        nonzero_inputs[4] = 1;
++        assert!(decode_blinded_m6_transaction(&nonzero_inputs).is_err());
++
++        let mut nonminimal_outputs = canonical[..5].to_vec();
++        nonminimal_outputs.extend_from_slice(&[0xfd, 2, 0]);
++        nonminimal_outputs.extend_from_slice(&canonical[6..]);
++        assert!(decode_blinded_m6_transaction(&nonminimal_outputs).is_err());
++
++        let mut trailing = canonical;
++        trailing.push(0);
++        assert!(decode_blinded_m6_transaction(&trailing).is_err());
++    }
++}
++
+ #[derive(Debug, Error)]
+ enum Error {
+     #[error("value must be greater than zero")]

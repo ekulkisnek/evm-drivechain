@@ -1,0 +1,43 @@
+{
+  "schema": "evmdc-local-release-provenance-v1",
+  "production_authorized": false,
+  "artifact": {
+    "path": "evidence/artifacts/evmdc-node-macos-arm64-release-rc-v4-withdrawals",
+    "bytes": 85830912,
+    "sha256": "bd5054701e08581a15ec1209d6aad4d63e4bdcf84cbb5fa5ff23a2cc816005ab",
+    "format": "Mach-O 64-bit executable arm64"
+  },
+  "sbom": {
+    "path": "evidence/artifacts/evmdc-node-macos-arm64-release-rc-v4-withdrawals.cdx.json",
+    "sha256": "f0f88481613fffc3c87e6d666e4feadb16197aaffcb864ba468137966590b0ca",
+    "format": "CycloneDX 1.6",
+    "components": 925
+  },
+  "build": {
+    "command": "cargo build --release -p drivechain-reth --bin evmdc-node --locked --offline --jobs 1",
+    "rustc": "1.93.0 (254b59607 2026-01-19)",
+    "cargo": "1.93.0 (083ac5135 2025-12-15)",
+    "host": "aarch64-apple-darwin",
+    "cargo_lock_sha256": "17b440bb0fb338e66649fc2d066360eff0e7135313c00db48a6c20139a6c4e16"
+  },
+  "upstream_pins": {
+    "reth": "88505c7fcbfdebfd3b56d88c86b62e950043c6c4",
+    "enforcer": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1",
+    "proto": "3ffb810365073d4ced008598398d5a00eed2f2ba"
+  },
+  "withdrawal_evidence": {
+    "path": "evidence/withdrawal-live-corrected-enforcer-v1.json",
+    "sha256": "950fad15a72aba1fa9b327dcb7f6efd41155e90cc26107cd8c970a2f12288799"
+  },
+  "ethereum_execution_spec_evidence": {
+    "path": "evidence/ethereum-eest-v4.5.0-rc-v4.txt",
+    "sha256": "d514322b70f5006b73ac550bfeeb97d9f907df666ac9d8d96eb519e387d90885",
+    "fixture_archive_sha256": "5ef7cdacfc75fc9fd08ed538951787c7214276e95193db0264c5cc558462bdff",
+    "result": "1 harness test passed; 0 failed; every discovered fixture suite reported zero failures"
+  },
+  "required_upstream_corrections": {
+    "patches/enforcer-ctip-output-zero-v1.patch": "89903852a163fcda4bbcd6a7a6582c48859de3e51ea94f7ce5c4be6b94d2752d",
+    "patches/enforcer-blinded-m6-decode-v1.patch": "368f1f627ec61c6a69e7dfa56df1f196c338e6e08a56650b8672f7697c56261d",
+    "patches/cusf-enforcer-mempool-reorg-idempotency-v1.patch": "6a7dd2f82597d1ce44f90b23eebf86a21fd5c34cea96d197fd5abc261241f02a"
+  }
+}

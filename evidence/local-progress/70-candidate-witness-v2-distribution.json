@@ -1,0 +1,55 @@
+{
+  "schema": "evmdc-candidate-witness-v2-distribution-evidence-v1",
+  "recorded_at": "2026-08-02",
+  "production_authorized": false,
+  "frozen_identity": {
+    "chain_id": 325025,
+    "sidechain_slot": 250,
+    "bmm_protocol_version": 1,
+    "drivechain_metadata_version": 2,
+    "candidate_execution_witness_version": 2,
+    "bmm_store_version": 5,
+    "reth": "2.2.0@88505c7fcbfdebfd3b56d88c86b62e950043c6c4"
+  },
+  "consensus_correction": {
+    "removed_node_local_inputs": ["controller durable generation", "full controller journal commitment"],
+    "canonical_witness_inputs": ["execution boundary", "sidechain slot", "parent anchor hash, height and timestamp", "authenticated parent cursor and event root", "strictly ordered pending withdrawal inventory"],
+    "reason": "honest nodes with identical canonical execution state may have different persistence, halt/resume and reorg-recovery histories"
+  },
+  "distribution_path": {
+    "producer": "size-bounded content-addressed drivechain_getCandidate RPC",
+    "verifier": "fetch all candidates named by the authenticated parent plan before any Reth/controller transition",
+    "validation": "exact response SHA-256, candidate address, network/witness identity, canonical block bytes, sidecar, execution plan and all committed roots",
+    "persistence": "untrusted package is durable before mutation; registration waits for the exact canonical parent anchor",
+    "replacement": "future-fork packages survive restart unregistered and are checked against the deterministic replacement preview before registration",
+    "failure": "missing, oversized, malformed, stale, mismatched or unavailable data returns CandidateData/SAFE_HALT before parent execution"
+  },
+  "source_sha256": {
+    "crates/drivechain-types/src/lib.rs": "f5bc8053aaadc050fe1f4bcfbfc755a96848ff74c9daa46c585e4f4363d972ec",
+    "crates/drivechain-reth/src/bmm.rs": "04b805d5192509aa5b4bd9117c9962f2a3410648620bad7f7041653e0330049b",
+    "crates/drivechain-reth/src/live_node.rs": "e90943cf78f11d170137c7dede234efd7292f6582b1eaadfc91d8b0b25cf284d",
+    "crates/drivechain-reth/src/parent_transport.rs": "c52b2bde55d3f83ad057508219f99eb02f0349bfe7169b09df6310ce58246121",
+    "crates/drivechain-reth/src/daemon.rs": "f1c116b81650fb4b3573d43be6bf006d485e83e08e2291917b43e13b86f532db",
+    "crates/drivechain-reth/tests/reth_rehydrator.rs": "d132aa6d339e1b064f129108f9c62e1b9939b7eb9d43c74d670a2b3395244c08",
+    "specs/encodings/v1.md": "8a3ac842b695c019fda7e467aa3d32e7dc1676c2da51a50da4ac279d950f3dd3",
+    "Cargo.lock": "83b89d13c2056cdf220fe62b14ca1d87eec9239952a6ffbd9048a22b63e6b768"
+  },
+  "accepted_checks": [
+    "cargo test -p drivechain-types --locked --offline: 7 passed, 0 failed",
+    "cargo test -p drivechain-reth --all-features --locked --offline: 54 library passed, 1 intentional worker ignored; 1 canonical database passed; 10 integration passed, 1 intentional worker ignored; 0 failed",
+    "cargo clippy -p drivechain-reth --all-features --all-targets --locked --offline -- -D warnings: passed",
+    "candidate witness equality after local halt/resume generation divergence: passed",
+    "independent verifier ingest then authenticated-anchor registration: passed",
+    "deferred replacement package restart without registration: passed",
+    "greater-work replacement preview/register/unwind/reapply: passed",
+    "separate producer/verifier OS processes with disjoint Reth/controller/canonical/BMM volumes: passed",
+    "verifier starts without candidate bytes, fetches over content-addressed RPC, imports only after commitment, and restarts without duplicate durable mutation: passed",
+    "workspace all-features: 154 passed, 3 intentional child-worker entries ignored, 0 failed"
+  ],
+  "accepted_log_sha256": {
+    "logs/71-drivechain-reth-all-features.log": "2eb274c74170ded3c59434aad282d1e89a52e465fb11656ac5435c1bbe0b814e",
+    "logs/72-drivechain-reth-strict-clippy.log": "1cc47b5be7350e7c241f30755f0f6af59334ee91349028ed8d140e2bbdecd318",
+    "logs/73-workspace-all-features.log": "4e5ae7679b5992bef0ff498c20fb663acbeba3fe8879c04c908526ef4e9567ad"
+  },
+  "remaining_falsifier": null
+}

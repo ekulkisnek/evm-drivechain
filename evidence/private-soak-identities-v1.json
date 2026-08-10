@@ -1,0 +1,15 @@
+{
+  "schema": "evmdc-private-soak-identities-v1",
+  "node_binary_sha256": "49225ce92c94f82efe58e704d52d6e4764db23f0bb2d52c27fc954e17b66cc05",
+  "enforcer_binary_sha256": "995bcafc798a9013843895f4502c5646fe603145ef61891283f34397bc522d0a",
+  "parent_image": "ghcr.io/layertwo-labs/bitcoin-patched@sha256:de4c90f4fe9cb8cd239d752910c864d0c95943b81ca64b81006552bca445e5cb",
+  "runtime_config_sha256": "4daddf9d7fed179e9b0f01ace3dab6dbce8822c8b0a00c385fca1d8f68841926",
+  "genesis_sha256": "4145174e042f7187eece2685bbcbc9bf9152a75c2b8626663f174fa71cbc0c9e",
+  "project_head": "8499a5be0153ee0b1ddf6bcba8c508c0e0ea460c",
+  "project_tracked_diff_sha256": "03f41e9f52cad36f9dbee3397b82cd9274a0bc99029a801136a8e07919f9a523",
+  "reth_release": "v2.2.0",
+  "reth_commit": "88505c7fcbfdebfd3b56d88c86b62e950043c6c4",
+  "enforcer_commit": "233605dcc13c89be7ed21a1d032b54c5bf1a9fe1",
+  "parent_genesis": "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206",
+  "sidechain_proposal": "2116959abbd47cb7630e00a23ab064a373ef0ea3946c0d097970b75d127f9479"
+}

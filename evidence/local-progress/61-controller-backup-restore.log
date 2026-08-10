@@ -1,0 +1,7 @@
+test_backup_or_sidecar_corruption_fails_closed (scripts.test_backup_controller.ControllerBackupTests.test_backup_or_sidecar_corruption_fails_closed) ... ok
+test_create_and_verify_are_byte_exact_and_create_new (scripts.test_backup_controller.ControllerBackupTests.test_create_and_verify_are_byte_exact_and_create_new) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.210s
+
+OK

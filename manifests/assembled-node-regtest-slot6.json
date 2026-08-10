@@ -139,7 +139,7 @@
     "ctip": true,
     "bmm_lookup": true,
     "bmm_submission": true,
-    "bundle_broadcast": false,
+    "bundle_broadcast": true,
     "bundle_details": false,
     "bid_status_lookup": false
   },

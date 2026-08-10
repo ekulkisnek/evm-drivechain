@@ -83,7 +83,11 @@ The backend must validate all three views before execution:
 This detail is deterministic, persisted and replayable; it is not accepted
 from an operator. Until the stock enforcer or another authenticated protocol
 source supplies complete bundle membership and replacement history, the
-existing `complete_bundle_evidence` production gate remains closed.
+The `complete_bundle_evidence` gate is closed by the authenticated evidence join implemented in the
+controller: deterministic sidechain bundle bytes and replacement lineage are persisted by M6ID, and
+stock-enforcer submission/terminal events, the full successful parent transaction, and CTIP snapshots
+must reproduce those bytes exactly. Missing stock lookup methods remain an observability limitation,
+not a reason to infer consensus data.
 
 ## Header and finality rules
 

@@ -4,6 +4,11 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
+# Keep this native fuzz harness independent of both the production workspace
+# and any workspace containing this checkout. Its lockfile and nightly build
+# must never rewrite or inherit the production dependency graph.
+[workspace]
+
 [package.metadata]
 cargo-fuzz = true
 

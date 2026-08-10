@@ -1,0 +1,30 @@
+{
+  "schema": "evmdc-private-soak-start-v1",
+  "status": "invalidated_sample_gap",
+  "production_authorized": false,
+  "started_at": "2026-08-10T00:28:26.964631Z",
+  "required_duration_seconds": 2592000,
+  "maximum_sample_gap_seconds": 300,
+  "external_root": "/Volumes/EVMDC-CS/evmdc-private-soak-v1/soak-evidence",
+  "manifest_sha256": "c96fd8a21791c9e30973479b6860c0d8e83aeb0f53696797ebccd2bbc2ddd7ef",
+  "manifest_identity_sha256": "074f3999d200f7ca8b1e5ebeaf66f408211eb55014ca69ab9339c0d9cddf26ab",
+  "node_binary_sha256": "49225ce92c94f82efe58e704d52d6e4764db23f0bb2d52c27fc954e17b66cc05",
+  "persistent_stream_patch_sha256": "dedac26e46584d77f34142e08fe887cd64752ebdd7133599d42018bb5653282c",
+  "empty_params_rpc_patch_sha256": "9e086db0d00c8c9627facf26d1ec2e51ee127f3c35f6b2000b973f895c8fc279",
+  "journal_program_sha256": "71ee3a0baf2c9f5d5c79ba71cf1c683327d3e3091bb13f6ef5349be192122993",
+  "journal_tests_sha256": "7417d8da856510a860b38af9d741f3b9db358eece8fa54f39ae9f401426aaf4d",
+  "runner_sha256": "db2284341add68a9d477d2d9635bbb6e236fb8f87731bf56ff4a9f830e4c82cc",
+  "live_acceptance": {
+    "candidate_1_committed_and_imported": true,
+    "candidate_2_received_on_persistent_stream_without_restart": true,
+    "standard_empty_params_supply_rpc": true,
+    "standard_empty_params_ctip_rpc": true,
+    "hash_chain_verified": true,
+    "early_finalize_safe_halt": true
+  },
+  "notes": [
+    "The exact node and enforcer remained live, but the sampler did not survive a task interruption.",
+    "The attempt is invalid because the maximum sample gap was exceeded; the gate remains false and a durable host-supervised attempt must restart.",
+    "Unsigned macOS LaunchAgents were rejected by removable-volume privacy controls and were removed; no broad disk permission was granted."
+  ]
+}

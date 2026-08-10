@@ -1,0 +1,17 @@
+{
+  "schema": "evmdc-browser-wallet-probe-v1",
+  "status": "BLOCKED_NO_PROVIDER_OR_DEVICE",
+  "production_authorized": false,
+  "browser": {
+    "family": "chrome",
+    "probe": "e2e/eip1193-probe.html",
+    "injected_eip1193_provider": false,
+    "provider_count": 0,
+    "wallets": []
+  },
+  "physical_hardware": {
+    "inventory_command": "system_profiler SPUSBDataType",
+    "recognized_ledger_trezor_keepkey_or_hardware_wallet": false
+  },
+  "interpretation": "The browser and physical hardware-wallet portions of Ethereum compatibility cannot pass on this qualification host. No account access, signature request, transaction, extension installation or USB mutation was attempted."
+}
