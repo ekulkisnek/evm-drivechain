@@ -23,12 +23,13 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
+use crate::m6::{authenticate_successful_m6, successful_m6_ctip_value, transaction_id};
 use crate::monetary::{MonetaryError, MonetaryState};
 use crate::withdrawal_network_policy::SelectedWithdrawalBundle;
 
-const JOURNAL_VERSION: u16 = 3;
-const STORE_VERSION: u16 = 4;
-const COMMITMENT_DOMAIN: &[u8] = b"evmdc/controller-journal/v3\0";
+const JOURNAL_VERSION: u16 = 4;
+const STORE_VERSION: u16 = 5;
+const COMMITMENT_DOMAIN: &[u8] = b"evmdc/controller-journal/v4\0";
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct CtipRecord {
@@ -63,6 +64,74 @@ pub struct CandidateRecord {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct BundleTerminalEvidence {
+    pub outcome: BundleOutcome,
+    pub cursor: drivechain_types::Cursor,
+    pub ctip_before: CtipRecord,
+    pub ctip_after: CtipRecord,
+    /// Present only for success; exact canonical parent transaction bytes.
+    pub successful_transaction: Option<Vec<u8>>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct BundleEvidenceRecord {
+    pub bundle_id: Hash32,
+    pub m6id: Hash32,
+    pub broadcast_attempted: bool,
+    pub broadcast_acknowledged: bool,
+    pub submitted_at: Option<drivechain_types::Cursor>,
+    pub replaced_by: Option<Hash32>,
+    pub terminal: Option<BundleTerminalEvidence>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DecodedBundleParentEvent<'a> {
+    Submitted {
+        m6id: Hash32,
+    },
+    Failed {
+        m6id: Hash32,
+    },
+    Succeeded {
+        m6id: Hash32,
+        sequence: u64,
+        transaction: &'a [u8],
+    },
+}
+
+pub fn decode_bundle_parent_event(
+    tag: ParentEventTag,
+    payload: &[u8],
+) -> Result<DecodedBundleParentEvent<'_>, JournalError> {
+    let m6id: Hash32 = payload
+        .get(..32)
+        .ok_or(JournalError::UnauthenticatedOutcome)?
+        .try_into()
+        .map_err(|_| JournalError::UnauthenticatedOutcome)?;
+    match tag {
+        ParentEventTag::BundleSubmitted if payload.len() == 32 => {
+            Ok(DecodedBundleParentEvent::Submitted { m6id })
+        }
+        ParentEventTag::BundleFailed if payload.len() == 32 => {
+            Ok(DecodedBundleParentEvent::Failed { m6id })
+        }
+        ParentEventTag::BundleSucceeded if payload.len() > 40 => {
+            let sequence = u64::from_be_bytes(
+                payload[32..40]
+                    .try_into()
+                    .map_err(|_| JournalError::UnauthenticatedOutcome)?,
+            );
+            Ok(DecodedBundleParentEvent::Succeeded {
+                m6id,
+                sequence,
+                transaction: &payload[40..],
+            })
+        }
+        _ => Err(JournalError::UnauthenticatedOutcome),
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum HaltReason {
     MissingCandidateData { candidate_hash: Hash32 },
     ParentDisagreement,
@@ -82,6 +151,7 @@ pub struct JournalCore {
     pub canonical_evm_head: Option<Hash32>,
     pub system_batches: BTreeMap<String, SystemOperationBatch>,
     pub ctip: Option<CtipRecord>,
+    pub bundle_evidence: BTreeMap<String, BundleEvidenceRecord>,
     pub halted: Option<HaltReason>,
 }
 
@@ -114,6 +184,12 @@ pub enum Transition {
     ReplaceBundle {
         old_bundle_id: Hash32,
         successor: WithdrawalBundle,
+    },
+    MarkBundleBroadcastAttempt {
+        bundle_id: Hash32,
+    },
+    MarkBundleBroadcastAcknowledged {
+        bundle_id: Hash32,
     },
     Halt {
         reason: HaltReason,
@@ -163,6 +239,9 @@ impl Journal {
     ) -> Result<Option<SelectedWithdrawalBundle>, JournalError> {
         if self.core.halted.is_some() {
             return Err(JournalError::Halted);
+        }
+        if self.core.monetary.pending_withdrawal_entries()?.is_empty() {
+            return Ok(None);
         }
         self.verify_ctip()?;
         let ctip = self.core.ctip.ok_or(JournalError::CtipMismatch)?;
@@ -327,9 +406,7 @@ impl Journal {
                 }
                 self.verify_ctip()?;
                 let ctip = self.core.ctip.ok_or(JournalError::CtipMismatch)?;
-                self.core
-                    .monetary
-                    .add_bundle(bundle.clone(), ctip.value_parent_atomic)?;
+                self.add_bundle_with_ctip(bundle.clone(), ctip.value_parent_atomic)?;
                 Ok(())
             }
             Transition::ReplaceBundle {
@@ -339,9 +416,70 @@ impl Journal {
                 if self.core.halted.is_some() {
                     return Err(JournalError::Halted);
                 }
-                self.core
+                let successor_id = self
+                    .core
                     .monetary
                     .replace_bundle(*old_bundle_id, successor.clone())?;
+                let old = self
+                    .core
+                    .bundle_evidence
+                    .get_mut(&key(old_bundle_id))
+                    .ok_or(JournalError::BundleEvidence)?;
+                if old.terminal.is_some() || old.replaced_by.replace(successor_id).is_some() {
+                    return Err(JournalError::BundleEvidence);
+                }
+                let m6id = transaction_id(&successor.raw_parent_transaction);
+                if self
+                    .core
+                    .bundle_evidence
+                    .insert(
+                        key(&successor_id),
+                        BundleEvidenceRecord {
+                            bundle_id: successor_id,
+                            m6id,
+                            broadcast_attempted: false,
+                            broadcast_acknowledged: false,
+                            submitted_at: None,
+                            replaced_by: None,
+                            terminal: None,
+                        },
+                    )
+                    .is_some()
+                {
+                    return Err(JournalError::BundleEvidence);
+                }
+                Ok(())
+            }
+            Transition::MarkBundleBroadcastAttempt { bundle_id } => {
+                let evidence = self
+                    .core
+                    .bundle_evidence
+                    .get_mut(&key(bundle_id))
+                    .ok_or(JournalError::BundleEvidence)?;
+                if evidence.terminal.is_some()
+                    || evidence.submitted_at.is_some()
+                    || evidence.broadcast_attempted
+                    || evidence.broadcast_acknowledged
+                {
+                    return Err(JournalError::BundleEvidence);
+                }
+                evidence.broadcast_attempted = true;
+                Ok(())
+            }
+            Transition::MarkBundleBroadcastAcknowledged { bundle_id } => {
+                let evidence = self
+                    .core
+                    .bundle_evidence
+                    .get_mut(&key(bundle_id))
+                    .ok_or(JournalError::BundleEvidence)?;
+                if evidence.terminal.is_some()
+                    || evidence.submitted_at.is_some()
+                    || !evidence.broadcast_attempted
+                    || evidence.broadcast_acknowledged
+                {
+                    return Err(JournalError::BundleEvidence);
+                }
+                evidence.broadcast_acknowledged = true;
                 Ok(())
             }
             Transition::Halt { reason } => {
@@ -383,44 +521,155 @@ impl Journal {
                 return Err(JournalError::EventCursor);
             }
         }
+        let original_ctip = self.core.ctip;
+        let mut event_ctip = original_ctip;
+        let mut successful_m6_ctip = None;
         for event in &record.events {
             match event.tag {
                 ParentEventTag::Deposit => {
                     let deposit = Deposit::decode(&event.payload)?;
-                    if deposit.slot != self.sidechain_slot
-                        || deposit.sequence != self.core.next_deposit_sequence
+                    let expected_sequence = event_ctip
+                        .map_or(Ok(self.core.next_deposit_sequence), |ctip| {
+                            ctip.sequence.checked_add(1).ok_or(JournalError::Arithmetic)
+                        })?;
+                    if deposit.slot != self.sidechain_slot || deposit.sequence != expected_sequence
                     {
                         return Err(JournalError::DepositSequence);
                     }
                     self.core
                         .monetary
                         .credit_deposit(deposit.id(), deposit.parent_atomic_amount)?;
-                    self.core.next_deposit_sequence = self
-                        .core
-                        .next_deposit_sequence
+                    self.core.next_deposit_sequence = deposit
+                        .sequence
                         .checked_add(1)
                         .ok_or(JournalError::Arithmetic)?;
+                    let previous = event_ctip;
+                    let value_parent_atomic =
+                        previous.map_or(Ok(deposit.parent_atomic_amount), |ctip| {
+                            ctip.value_parent_atomic
+                                .checked_add(deposit.parent_atomic_amount)
+                                .ok_or(JournalError::Arithmetic)
+                        })?;
+                    event_ctip = Some(CtipRecord {
+                        txid: deposit.outpoint.txid,
+                        vout: deposit.outpoint.vout,
+                        value_parent_atomic,
+                        sequence: deposit.sequence,
+                    });
                 }
                 ParentEventTag::BundleSucceeded | ParentEventTag::BundleFailed => {
-                    let m6id: Hash32 = event
-                        .payload
-                        .get(..32)
-                        .ok_or(JournalError::UnauthenticatedOutcome)?
-                        .try_into()
-                        .map_err(|_| JournalError::UnauthenticatedOutcome)?;
+                    let decoded = decode_bundle_parent_event(event.tag, &event.payload)?;
+                    let m6id = match decoded {
+                        DecodedBundleParentEvent::Succeeded { m6id, .. }
+                        | DecodedBundleParentEvent::Failed { m6id } => m6id,
+                        DecodedBundleParentEvent::Submitted { .. } => {
+                            return Err(JournalError::UnauthenticatedOutcome);
+                        }
+                    };
                     let bundle_id = self
                         .core
                         .monetary
                         .bundle_id_by_m6id(m6id)
                         .ok_or(JournalError::UnauthenticatedOutcome)?;
+                    let bundle = self
+                        .core
+                        .monetary
+                        .bundle(&bundle_id)
+                        .ok_or(JournalError::BundleEvidence)?
+                        .bundle
+                        .clone();
+                    let ctip_before = event_ctip.ok_or(JournalError::CtipMismatch)?;
                     let outcome = if event.tag == ParentEventTag::BundleSucceeded {
                         BundleOutcome::Succeeded
                     } else {
                         BundleOutcome::Failed
                     };
+                    let (ctip_after, successful_transaction) = match decoded {
+                        DecodedBundleParentEvent::Succeeded {
+                            sequence,
+                            transaction,
+                            ..
+                        } => {
+                            let next_value = successful_m6_ctip_value(transaction)
+                                .map_err(|_| JournalError::BundleEvidence)?;
+                            let next = CtipRecord {
+                                txid: transaction_id(transaction),
+                                vout: 0,
+                                value_parent_atomic: next_value,
+                                sequence,
+                            };
+                            if sequence != ctip_before.sequence.saturating_add(1) {
+                                return Err(JournalError::CtipSequence);
+                            }
+                            authenticate_successful_m6(
+                                &bundle.raw_parent_transaction,
+                                transaction,
+                                ctip_before.value_parent_atomic,
+                                next.txid,
+                                next.vout,
+                                next.value_parent_atomic,
+                            )
+                            .map_err(|_| JournalError::BundleEvidence)?;
+                            event_ctip = Some(next);
+                            successful_m6_ctip = Some(next);
+                            (next, Some(transaction.to_vec()))
+                        }
+                        DecodedBundleParentEvent::Failed { .. } => (ctip_before, None),
+                        DecodedBundleParentEvent::Submitted { .. } => unreachable!(),
+                    };
+                    let evidence = self
+                        .core
+                        .bundle_evidence
+                        .get_mut(&key(&bundle_id))
+                        .ok_or(JournalError::BundleEvidence)?;
+                    if evidence.m6id != m6id
+                        || evidence.submitted_at.is_none()
+                        || evidence.terminal.is_some()
+                    {
+                        return Err(JournalError::BundleEvidence);
+                    }
+                    evidence.terminal = Some(BundleTerminalEvidence {
+                        outcome,
+                        cursor: event.cursor,
+                        ctip_before,
+                        ctip_after,
+                        successful_transaction,
+                    });
                     self.core.monetary.settle_bundle(bundle_id, outcome)?;
                 }
-                ParentEventTag::BundleSubmitted => {}
+                ParentEventTag::BundleSubmitted => {
+                    let DecodedBundleParentEvent::Submitted { m6id } =
+                        decode_bundle_parent_event(event.tag, &event.payload)?
+                    else {
+                        return Err(JournalError::BundleEvidence);
+                    };
+                    let bundle_id = match self.core.monetary.bundle_id_by_m6id(m6id) {
+                        Some(bundle_id) => bundle_id,
+                        None => {
+                            let ctip = event_ctip.ok_or(JournalError::CtipMismatch)?;
+                            let selected = self
+                                .core
+                                .monetary
+                                .select_next_bundle(ctip.value_parent_atomic)?
+                                .ok_or(JournalError::BundleEvidence)?;
+                            if transaction_id(&selected.bundle.raw_parent_transaction) != m6id {
+                                return Err(JournalError::BundleEvidence);
+                            }
+                            self.add_bundle_with_ctip(selected.bundle, ctip.value_parent_atomic)?
+                        }
+                    };
+                    let evidence = self
+                        .core
+                        .bundle_evidence
+                        .get_mut(&key(&bundle_id))
+                        .ok_or(JournalError::BundleEvidence)?;
+                    if evidence.m6id != m6id
+                        || evidence.submitted_at.replace(event.cursor).is_some()
+                        || evidence.terminal.is_some()
+                    {
+                        return Err(JournalError::BundleEvidence);
+                    }
+                }
                 ParentEventTag::BundleExpired | ParentEventTag::BundleReplaced => {
                     return Err(JournalError::UnauthenticatedOutcome);
                 }
@@ -434,6 +683,15 @@ impl Journal {
                 return Err(JournalError::CtipSequence);
             }
             self.core.ctip = Some(next);
+            if successful_m6_ctip.is_some() && successful_m6_ctip != Some(next) {
+                return Err(JournalError::CtipMismatch);
+            }
+            if let Some(derived) = event_ctip
+                && (derived.value_parent_atomic != next.value_parent_atomic
+                    || derived.sequence != next.sequence)
+            {
+                return Err(JournalError::CtipMismatch);
+            }
             if self.expected_ctip_value()? != next.value_parent_atomic {
                 return Err(JournalError::CtipMismatch);
             }
@@ -445,6 +703,38 @@ impl Journal {
         }
         self.core.parents.push(record);
         Ok(())
+    }
+
+    fn add_bundle_with_ctip(
+        &mut self,
+        bundle: drivechain_types::WithdrawalBundle,
+        ctip_value_parent_atomic: u64,
+    ) -> Result<Hash32, JournalError> {
+        let bundle_id = self
+            .core
+            .monetary
+            .add_bundle(bundle.clone(), ctip_value_parent_atomic)?;
+        let m6id = transaction_id(&bundle.raw_parent_transaction);
+        if self
+            .core
+            .bundle_evidence
+            .insert(
+                key(&bundle_id),
+                BundleEvidenceRecord {
+                    bundle_id,
+                    m6id,
+                    broadcast_attempted: false,
+                    broadcast_acknowledged: false,
+                    submitted_at: None,
+                    replaced_by: None,
+                    terminal: None,
+                },
+            )
+            .is_some()
+        {
+            return Err(JournalError::BundleEvidence);
+        }
+        Ok(bundle_id)
     }
 
     fn disconnect_parent(&mut self, hash: Hash32) -> Result<(), JournalError> {
@@ -514,6 +804,8 @@ pub enum JournalError {
     CtipSequence,
     #[error("CTIP value does not match independently reconstructed supply")]
     CtipMismatch,
+    #[error("withdrawal bundle evidence is incomplete or contradictory")]
+    BundleEvidence,
     #[error("controller is halted")]
     Halted,
     #[error("journal rebuild differs from durable state")]
@@ -841,6 +1133,44 @@ mod tests {
         construct_network_bundle(sequence, requests).unwrap().bundle
     }
 
+    fn submitted_event(
+        parent_hash: Hash32,
+        height: u32,
+        event_index: u32,
+        m6id: Hash32,
+    ) -> ParentEvent {
+        ParentEvent {
+            cursor: Cursor {
+                parent_height: height,
+                parent_hash,
+                event_index,
+            },
+            tag: ParentEventTag::BundleSubmitted,
+            payload: m6id.to_vec(),
+        }
+    }
+
+    fn finalized_m6(blinded: &[u8], ctip_value: u64) -> Vec<u8> {
+        assert_eq!(blinded[4], 0, "test bundle must be the legacy blinded form");
+        let output_count = blinded[5];
+        assert!((2..253).contains(&output_count));
+        let fee_script_len = usize::from(blinded[14]);
+        let payout_offset = 15 + fee_script_len;
+        let mut raw = blinded[..4].to_vec();
+        raw.push(1);
+        raw.extend_from_slice(&[0x11; 32]);
+        raw.extend_from_slice(&0_u32.to_le_bytes());
+        raw.push(0);
+        raw.extend_from_slice(&u32::MAX.to_le_bytes());
+        raw.push(output_count);
+        raw.extend_from_slice(&ctip_value.to_le_bytes());
+        raw.push(3);
+        raw.extend_from_slice(&[0xb4, 0x00, 0x06]);
+        raw.extend_from_slice(&blinded[payout_offset..blinded.len() - 4]);
+        raw.extend_from_slice(&blinded[blinded.len() - 4..]);
+        raw
+    }
+
     fn candidate(parent_anchor: Hash32, batch: &SystemOperationBatch) -> CandidateRecord {
         let sidecar = DrivechainBlockSidecar {
             protocol_version: 2,
@@ -857,6 +1187,94 @@ mod tests {
             parent_anchor,
             sidecar,
         }
+    }
+
+    #[test]
+    fn authenticated_submission_derives_bundle_and_broadcast_intent_is_exactly_once() {
+        let mut producer = Journal::new(6);
+        let first_hash = [0x71; 32];
+        let mut funding = parent(
+            first_hash,
+            [0; 32],
+            1,
+            vec![deposit_event(first_hash, 1, 0)],
+            None,
+        );
+        funding.ctip_after = Some(CtipRecord {
+            txid: [1; 32],
+            vout: 0,
+            value_parent_atomic: 1_000,
+            sequence: 0,
+        });
+        producer
+            .apply(Transition::ConnectParent {
+                record: funding.clone(),
+            })
+            .unwrap();
+        producer
+            .apply(Transition::RequestWithdrawal { request: request() })
+            .unwrap();
+        let bundle = producer
+            .select_next_withdrawal_bundle()
+            .unwrap()
+            .unwrap()
+            .bundle;
+        let bundle_id = bundle.id().unwrap();
+        let m6id = transaction_id(&bundle.raw_parent_transaction);
+        producer
+            .apply(Transition::AddBundle {
+                bundle: bundle.clone(),
+            })
+            .unwrap();
+        producer
+            .apply(Transition::MarkBundleBroadcastAttempt { bundle_id })
+            .unwrap();
+        producer
+            .apply(Transition::MarkBundleBroadcastAcknowledged { bundle_id })
+            .unwrap();
+        assert!(matches!(
+            producer.apply(Transition::MarkBundleBroadcastAttempt { bundle_id }),
+            Err(JournalError::BundleEvidence)
+        ));
+
+        let submitted_hash = [0x72; 32];
+        let mut submitted = parent(
+            submitted_hash,
+            first_hash,
+            2,
+            vec![submitted_event(submitted_hash, 2, 0, m6id)],
+            None,
+        );
+        submitted.ctip_after = funding.ctip_after;
+        producer
+            .apply(Transition::ConnectParent {
+                record: submitted.clone(),
+            })
+            .unwrap();
+
+        let mut verifier = Journal::new(6);
+        verifier
+            .apply(Transition::ConnectParent { record: funding })
+            .unwrap();
+        verifier
+            .apply(Transition::RequestWithdrawal { request: request() })
+            .unwrap();
+        verifier
+            .apply(Transition::ConnectParent { record: submitted })
+            .unwrap();
+        let derived = verifier
+            .core()
+            .bundle_evidence
+            .get(&key(&bundle_id))
+            .unwrap();
+        assert_eq!(derived.m6id, m6id);
+        assert_eq!(derived.submitted_at.unwrap().parent_hash, submitted_hash);
+        assert!(!derived.broadcast_attempted);
+        assert!(!derived.broadcast_acknowledged);
+        assert_eq!(
+            producer.core().monetary.bundle(&bundle_id).unwrap().bundle,
+            verifier.core().monetary.bundle(&bundle_id).unwrap().bundle
+        );
     }
 
     #[test]
@@ -919,25 +1337,45 @@ mod tests {
             .unwrap();
         let bundle = withdrawal_bundle(0, vec![request]);
         let m6id = crate::m6::transaction_id(&bundle.raw_parent_transaction);
-        journal.apply(Transition::AddBundle { bundle }).unwrap();
-        let outcome_parent = [3; 32];
+        let full_transaction = finalized_m6(&bundle.raw_parent_transaction, 0);
+        journal
+            .apply(Transition::AddBundle {
+                bundle: bundle.clone(),
+            })
+            .unwrap();
+        let submitted_parent = [3; 32];
+        journal
+            .apply(Transition::ConnectParent {
+                record: parent(
+                    submitted_parent,
+                    [2; 32],
+                    3,
+                    vec![submitted_event(submitted_parent, 3, 0, m6id)],
+                    None,
+                ),
+            })
+            .unwrap();
+        let outcome_parent = [4; 32];
+        let mut success_payload = m6id.to_vec();
+        success_payload.extend_from_slice(&1_u64.to_be_bytes());
+        success_payload.extend_from_slice(&full_transaction);
         let mut outcome_record = parent(
             outcome_parent,
-            [2; 32],
-            3,
+            submitted_parent,
+            4,
             vec![ParentEvent {
                 cursor: Cursor {
-                    parent_height: 3,
+                    parent_height: 4,
                     parent_hash: outcome_parent,
                     event_index: 0,
                 },
                 tag: ParentEventTag::BundleSucceeded,
-                payload: m6id.to_vec(),
+                payload: success_payload,
             }],
             None,
         );
         outcome_record.ctip_after = Some(CtipRecord {
-            txid: [8; 32],
+            txid: transaction_id(&full_transaction),
             vout: 0,
             value_parent_atomic: 0,
             sequence: 1,
@@ -1043,14 +1481,26 @@ mod tests {
             1_000
         );
         assert!(journal.select_next_withdrawal_bundle().unwrap().is_none());
-        let outcome_parent = [2; 32];
+        let submitted_parent = [2; 32];
+        journal
+            .apply(Transition::ConnectParent {
+                record: parent(
+                    submitted_parent,
+                    first_hash,
+                    2,
+                    vec![submitted_event(submitted_parent, 2, 0, successor_m6id)],
+                    None,
+                ),
+            })
+            .unwrap();
+        let outcome_parent = [3; 32];
         let mut outcome_record = parent(
             outcome_parent,
-            first_hash,
-            2,
+            submitted_parent,
+            3,
             vec![ParentEvent {
                 cursor: Cursor {
-                    parent_height: 2,
+                    parent_height: 3,
                     parent_hash: outcome_parent,
                     event_index: 0,
                 },
@@ -1060,10 +1510,10 @@ mod tests {
             None,
         );
         outcome_record.ctip_after = Some(CtipRecord {
-            txid: [8; 32],
+            txid: [7; 32],
             vout: 0,
             value_parent_atomic: 1_000,
-            sequence: 1,
+            sequence: 0,
         });
         journal
             .apply(Transition::ConnectParent {
@@ -1209,8 +1659,7 @@ mod tests {
         reopened.verify_rebuild().unwrap();
         let rebuilt_path = path.with_extension("rebuilt.json");
         let _ = fs::remove_file(&rebuilt_path);
-        let rebuilt =
-            JournalStore::rebuild(&rebuilt_path, "manifest-v1", 6, &transitions).unwrap();
+        let rebuilt = JournalStore::rebuild(&rebuilt_path, "manifest-v1", 6, &transitions).unwrap();
         assert_eq!(rebuilt.journal().commitment().unwrap(), commitment);
         drop(rebuilt);
         fs::remove_file(rebuilt_path).unwrap();

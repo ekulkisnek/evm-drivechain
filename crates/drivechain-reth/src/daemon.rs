@@ -24,7 +24,11 @@ use drivechain_adapter::{
     Ctip, ExpectedIdentity, ParentAnchor,
     parent_rpc::{BitcoinParentRpc, HttpJsonRpc},
 };
-use drivechain_controller::journal::{Journal, JournalStore, Transition};
+use drivechain_controller::{
+    journal::{Journal, JournalStore, Transition},
+    m6::transaction_id,
+    monetary::RequestState,
+};
 use drivechain_engine::{
     SYSTEM_ADDRESS, WITHDRAWAL_SYSTEM_CONTRACT,
     block_environment::{
@@ -38,7 +42,8 @@ use drivechain_rpc::{
     FinalityStatus, WithdrawalStatus,
 };
 use drivechain_types::{
-    Cursor, Deposit, Hash32, OutPoint, ParentEventTag, SupplySnapshot, SystemOperation,
+    BundleOutcome, Cursor, Deposit, Hash32, OutPoint, ParentEventTag, SupplySnapshot,
+    SystemOperation,
 };
 use jsonrpsee::{core::client::ClientT, http_client::HttpClientBuilder, rpc_params};
 use metrics::{counter, gauge};
@@ -106,7 +111,8 @@ pub const REGTEST_PARENT_GENESIS: Hash32 = [
     0xbf, 0x5b, 0xeb, 0x43, 0x60, 0x12, 0xaf, 0xca, 0x59, 0x0b, 0x1a, 0x11, 0x46, 0x6e, 0x22, 0x06,
 ];
 pub const LOCAL_DEV_PROPOSAL: Hash32 = [
-    0x21, 0x16, 0x95, 0x9a, 0xbb, 0xd4, 0x7c, 0xb7, 0x63, 0x0e, 0x00, 0xa2, 0x3a, 0xb0, 0x64, 0xa3, 0x73, 0xef, 0x0e, 0xa3, 0x94, 0x6c, 0x0d, 0x09, 0x79, 0x70, 0xb7, 0x5d, 0x12, 0x7f, 0x94, 0x79,
+    0x21, 0x16, 0x95, 0x9a, 0xbb, 0xd4, 0x7c, 0xb7, 0x63, 0x0e, 0x00, 0xa2, 0x3a, 0xb0, 0x64, 0xa3,
+    0x73, 0xef, 0x0e, 0xa3, 0x94, 0x6c, 0x0d, 0x09, 0x79, 0x70, 0xb7, 0x5d, 0x12, 0x7f, 0x94, 0x79,
 ];
 
 /// Allowed (parent_network, enforcer_network, parent_genesis) triples for
@@ -440,42 +446,81 @@ impl DrivechainReadApi for JournalRpcViewV1 {
 
     fn withdrawal(&self, id: Hash32) -> Result<Option<WithdrawalStatus>, DrivechainReadError> {
         self.read(|journal| {
-            let requested = journal.transitions().iter().any(|transition| {
-                matches!(transition, Transition::RequestWithdrawal { request } if request.id().ok() == Some(id))
-            });
-            if !requested {
-                return None;
-            }
-            let bundle_id = journal.transitions().iter().rev().find_map(|transition| match transition {
-                Transition::AddBundle { bundle } | Transition::ReplaceBundle { successor: bundle, .. }
-                    if bundle.requests.iter().any(|request| request.id().ok() == Some(id)) => bundle.id().ok(),
-                _ => None,
-            });
+            let request = journal.core().monetary.request(&id)?;
+            let bundle_id = journal.core().monetary.bundle_id_for_request(id);
+            let outcome = bundle_id
+                .and_then(|bundle_id| journal.core().bundle_evidence.get(&hex::encode(bundle_id)))
+                .and_then(|evidence| evidence.terminal.as_ref())
+                .map(|terminal| terminal.outcome);
             Some(WithdrawalStatus {
                 request_id: id,
-                state: if bundle_id.is_some() { "bundled" } else { "pending" }.into(),
+                state: match request.state {
+                    RequestState::Requested => "pending",
+                    RequestState::Bundled { .. } => "bundled",
+                    RequestState::Succeeded { .. } => "succeeded",
+                    RequestState::Requeued => "requeued",
+                }
+                .into(),
                 bundle_id,
-                canonical_parent_outcome: None,
+                canonical_parent_outcome: outcome.map(|outcome| {
+                    match outcome {
+                        BundleOutcome::Succeeded => "succeeded",
+                        BundleOutcome::Failed => "failed",
+                        BundleOutcome::Expired => "expired",
+                        BundleOutcome::Replaced => "replaced",
+                    }
+                    .into()
+                }),
             })
         })
     }
 
     fn bundle(&self, id: Hash32) -> Result<Option<BundleStatus>, DrivechainReadError> {
         self.read(|journal| {
-            journal.transitions().iter().rev().find_map(|transition| {
-                let bundle = match transition {
-                    Transition::AddBundle { bundle }
-                    | Transition::ReplaceBundle {
-                        successor: bundle, ..
-                    } => bundle,
-                    _ => return None,
-                };
-                (bundle.id().ok() == Some(id)).then(|| BundleStatus {
-                    bundle_id: id,
-                    state: "constructed".into(),
-                    parent_anchor: None,
-                    raw_transaction_authenticated: !bundle.raw_parent_transaction.is_empty(),
-                })
+            let bundle = journal.core().monetary.bundle(&id)?;
+            let evidence = journal.core().bundle_evidence.get(&hex::encode(id))?;
+            let terminal = evidence.terminal.as_ref();
+            let parent_anchor = evidence.submitted_at.and_then(|cursor| {
+                journal
+                    .core()
+                    .parents
+                    .iter()
+                    .find(|parent| parent.hash == cursor.parent_hash)
+                    .map(parent_anchor)
+            });
+            Some(BundleStatus {
+                bundle_id: id,
+                m6id: evidence.m6id,
+                state: match (evidence.replaced_by, terminal.map(|value| value.outcome)) {
+                    (Some(_), _) => "replaced",
+                    (_, Some(BundleOutcome::Succeeded)) => "succeeded",
+                    (_, Some(BundleOutcome::Failed)) => "failed",
+                    (_, Some(BundleOutcome::Expired)) => "expired",
+                    (_, Some(BundleOutcome::Replaced)) => "replaced",
+                    (_, None) if evidence.submitted_at.is_some() => "submitted",
+                    (_, None) if evidence.broadcast_acknowledged => "registered",
+                    (_, None) if evidence.broadcast_attempted => "registration-ambiguous",
+                    _ => "constructed",
+                }
+                .into(),
+                broadcast_attempted: evidence.broadcast_attempted,
+                broadcast_acknowledged: evidence.broadcast_acknowledged,
+                parent_anchor,
+                raw_transaction_authenticated: transaction_id(
+                    &bundle.bundle.raw_parent_transaction,
+                ) == evidence.m6id,
+                submitted_at: evidence.submitted_at,
+                replaced_by: evidence.replaced_by,
+                terminal_outcome: terminal.map(|value| value.outcome),
+                terminal_at: terminal.map(|value| value.cursor),
+                successful_parent_transaction: terminal
+                    .and_then(|value| value.successful_transaction.clone()),
+                ctip_transition_authenticated: terminal.is_some_and(|value| {
+                    value.outcome != BundleOutcome::Succeeded
+                        || (value.ctip_after.vout == 0
+                            && value.ctip_after.sequence
+                                == value.ctip_before.sequence.saturating_add(1))
+                }),
             })
         })
     }
@@ -786,6 +831,7 @@ pub fn validate_before_mutable_open(
     }
     if config.private_producer.is_some_and(|producer| {
         !config.required_parent_capabilities.bmm_submission
+            || !config.required_parent_capabilities.bundle_broadcast
             || producer.bid_parent_atomic == 0
             || producer.maximum_transactions == 0
             || matches!(
@@ -1098,17 +1144,23 @@ pub async fn run_private_verifying_daemon_v1(
     let event_result: eyre::Result<u64> = async {
         let mut applied = 0_u64;
         let mut next_production = tokio::time::Instant::now() + Duration::from_secs(1);
+        // Keep one stock-enforcer subscription alive for the lifetime of the
+        // daemon loop. Recreating and cancelling the stream on every polling
+        // timeout can lose a notification between subscriptions and also
+        // degenerates into a hot reconnect loop when the server immediately
+        // completes its initial response. Stream events remain triggers only:
+        // `apply_stream_event_tree` still performs authoritative range replay
+        // and authenticates every parent transition before mutation.
+        let mut parent_stream = transport.subscribe().await?;
         loop {
             if *shutdown.borrow() {
                 break Ok(applied);
             }
-            match tokio::time::timeout(
-                Duration::from_millis(250),
-                transport.reconcile_next_stream_event(&mut executor),
-            )
-            .await
-            {
-                Ok(Ok(outcome)) => {
+            match tokio::time::timeout(Duration::from_millis(250), parent_stream.next()).await {
+                Ok(Ok(Some(event))) => {
+                    let outcome = transport
+                        .apply_stream_event_tree(&mut executor, event)
+                        .await?;
                     if matches!(outcome, ParentReconcileOutcome::Replaced { .. }) {
                         counter!("drivechain_parent_reorgs_total").increment(1);
                     }
@@ -1117,6 +1169,12 @@ pub async fn run_private_verifying_daemon_v1(
                         .ok_or(ParentTransportError::Evidence)?;
                     rpc_view.refresh(executor.core().controller().journal())?;
                     publish_operational_metrics(executor.core(), true);
+                }
+                Ok(Ok(None)) => {
+                    break Err(ParentTransportError::Adapter(
+                        drivechain_adapter::AdapterError::Unavailable,
+                    )
+                    .into());
                 }
                 Ok(Err(error)) => break Err(error.into()),
                 Err(_) => {}
@@ -1128,6 +1186,83 @@ pub async fn run_private_verifying_daemon_v1(
                 continue;
             }
             next_production = tokio::time::Instant::now() + Duration::from_secs(1);
+            let bundle_registration = {
+                let journal = executor.core().controller().journal();
+                let active_m6id = journal.core().monetary.active_m6id()?;
+                match active_m6id {
+                    Some(m6id) => {
+                        let bundle_id = journal
+                            .core()
+                            .monetary
+                            .bundle_id_by_m6id(m6id)
+                            .ok_or_else(|| eyre::eyre!("SAFE_HALT active M6 has no bundle"))?;
+                        let evidence = journal
+                            .core()
+                            .bundle_evidence
+                            .get(&hex::encode(bundle_id))
+                            .ok_or_else(|| eyre::eyre!("SAFE_HALT active M6 evidence is absent"))?;
+                        if evidence.submitted_at.is_none() && !evidence.broadcast_attempted {
+                            let raw = journal
+                                .core()
+                                .monetary
+                                .bundle(&bundle_id)
+                                .ok_or_else(|| eyre::eyre!("SAFE_HALT active bundle is absent"))?
+                                .bundle
+                                .raw_parent_transaction
+                                .clone();
+                            Some((bundle_id, raw, false))
+                        } else {
+                            None
+                        }
+                    }
+                    None => match journal.select_next_withdrawal_bundle()? {
+                        Some(selected) => {
+                            let bundle_id = selected.bundle.id()?;
+                            Some((
+                                bundle_id,
+                                selected.bundle.raw_parent_transaction.clone(),
+                                true,
+                            ))
+                        }
+                        None => None,
+                    },
+                }
+            };
+            if let Some((bundle_id, raw_parent_transaction, add_bundle)) = bundle_registration {
+                let mut transitions = Vec::with_capacity(2);
+                if add_bundle {
+                    let bundle = executor
+                        .core()
+                        .controller()
+                        .journal()
+                        .select_next_withdrawal_bundle()?
+                        .ok_or_else(|| eyre::eyre!("SAFE_HALT withdrawal selection changed"))?
+                        .bundle;
+                    if bundle.id()? != bundle_id
+                        || bundle.raw_parent_transaction != raw_parent_transaction
+                    {
+                        break Err(eyre::eyre!(
+                            "SAFE_HALT deterministic withdrawal selection changed"
+                        ));
+                    }
+                    transitions.push(Transition::AddBundle { bundle });
+                }
+                transitions.push(Transition::MarkBundleBroadcastAttempt { bundle_id });
+                executor
+                    .core_mut()
+                    .controller_mut()
+                    .apply_batch(&transitions)?;
+                rpc_view.refresh(executor.core().controller().journal())?;
+                if let Err(error) = transport.broadcast_bundle(raw_parent_transaction).await {
+                    break Err(error.into());
+                }
+                executor
+                    .core_mut()
+                    .controller_mut()
+                    .apply(Transition::MarkBundleBroadcastAcknowledged { bundle_id })?;
+                rpc_view.refresh(executor.core().controller().journal())?;
+                publish_operational_metrics(executor.core(), true);
+            }
             let previous_cursor = match executor
                 .core()
                 .controller()
@@ -1283,9 +1418,21 @@ fn publish_operational_metrics(core: &TreeLiveNodeCore, rpc_healthy: bool) {
     gauge!("drivechain_parent_cursor_lag_blocks").set(0.0);
     gauge!("drivechain_supply_divergence_parent_atomic").set(divergence as f64);
     gauge!("drivechain_ctip_mismatch").set(u8::from(journal.verify_ctip().is_err()) as f64);
-    // Stock APIs do not expose enough authenticated bundle history to derive
-    // an age. NaN is explicit unavailability, never a fabricated zero.
-    gauge!("drivechain_bundle_age_blocks").set(f64::NAN);
+    let parent_height = journal
+        .core()
+        .parents
+        .last()
+        .map_or(0, |record| record.height);
+    let bundle_age = journal
+        .core()
+        .bundle_evidence
+        .values()
+        .filter(|evidence| evidence.terminal.is_none())
+        .filter_map(|evidence| evidence.submitted_at)
+        .map(|cursor| parent_height.saturating_sub(cursor.parent_height))
+        .max()
+        .unwrap_or(0);
+    gauge!("drivechain_bundle_age_blocks").set(bundle_age as f64);
     gauge!("drivechain_controller_halted").set(u8::from(halted) as f64);
     gauge!("drivechain_store_generation").set(controller.generation() as f64);
     gauge!("drivechain_rpc_healthy").set(u8::from(rpc_healthy) as f64);
@@ -1532,7 +1679,7 @@ mod tests {
                 ctip: true,
                 bmm_lookup: true,
                 bmm_submission: true,
-                bundle_broadcast: false,
+                bundle_broadcast: true,
                 bundle_details: false,
                 bid_status_lookup: false,
             },
@@ -1820,7 +1967,7 @@ mod tests {
             assert!(!RPC_COMPATIBILITY_V1.bid_controls_public);
             assert!(!RPC_COMPATIBILITY_V1.operator_mutations_public);
             assert!(!PINNED_STOCK_ENFORCER_CAPABILITIES.bundle_details);
-            assert!(!PINNED_STOCK_ENFORCER_CAPABILITIES.bundle_broadcast);
+            assert!(PINNED_STOCK_ENFORCER_CAPABILITIES.bundle_broadcast);
             assert!(!PINNED_STOCK_ENFORCER_CAPABILITIES.bid_status_lookup);
         }
     }

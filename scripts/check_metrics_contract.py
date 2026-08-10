@@ -38,7 +38,8 @@ def verify(contract_path: Path, daemon_path: Path) -> dict[str, object]:
         "!config.metrics.ip().is_loopback()",
         "socket_addresses_collide(config.rpc.http, config.metrics)",
         "socket_addresses_collide(config.rpc.ws, config.metrics)",
-        'gauge!("drivechain_bundle_age_blocks").set(f64::NAN)',
+        ".bundle_evidence",
+        'gauge!("drivechain_bundle_age_blocks").set(bundle_age as f64)',
     )
     absent = [marker for marker in required_source_markers if marker not in daemon]
     if absent:

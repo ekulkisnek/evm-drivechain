@@ -416,7 +416,10 @@ mod ethside_supersession_identity_tests {
     fn ethside_canonical_slot_and_chain_id_are_active() {
         assert_eq!(SIDECHAIN_SLOT, 6, "BIP300 slot must be EthSide canonical 6");
         assert_eq!(BMM_SIDECHAIN_SLOT, 6);
-        assert_eq!(EVM_CHAIN_ID, 1337, "EVM chain id must be EthSide genesis 1337");
+        assert_eq!(
+            EVM_CHAIN_ID, 1337,
+            "EVM chain id must be EthSide genesis 1337"
+        );
         assert_eq!(BMM_EVM_CHAIN_ID, 1337);
         assert_ne!(SIDECHAIN_SLOT, 250);
         assert_ne!(EVM_CHAIN_ID, 325_025);
@@ -424,17 +427,16 @@ mod ethside_supersession_identity_tests {
 
     #[test]
     fn production_remains_unauthorized_without_release_gates() {
-        assert!(
-            !PRODUCTION_AUTHORIZED,
-            "campaign must not ship production_authorized=true without gates"
-        );
+        const {
+            assert!(
+                !PRODUCTION_AUTHORIZED,
+                "campaign must not ship production_authorized=true without gates"
+            );
+        }
     }
 
     #[test]
     fn wei_scale_matches_ethside_satoshi() {
-        assert_eq!(
-            drivechain_types::WEI_PER_PARENT_ATOMIC_UNIT,
-            10_000_000_000
-        );
+        assert_eq!(drivechain_types::WEI_PER_PARENT_ATOMIC_UNIT, 10_000_000_000);
     }
 }

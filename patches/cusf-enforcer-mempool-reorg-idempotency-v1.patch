@@ -1,0 +1,34 @@
+diff --git a/lib/mempool/sync/task.rs b/lib/mempool/sync/task.rs
+index f18d03f..d0febe8 100644
+--- a/lib/mempool/sync/task.rs
++++ b/lib/mempool/sync/task.rs
+@@ -282,13 +282,16 @@ where
+ 
+         // TODO: figure out fee/or conflicts?
+         let unmodified_weight = decoded.weight();
+-        inner.mempool.insert(
++        match inner.mempool.insert(
+             decoded,
+             0,
+             imbl::OrdSet::new(),
+             unmodified_weight,
+-        )?;
+-        inserted_txs += 1;
++        ) {
++            Ok(_) => inserted_txs += 1,
++            Err(MempoolInsertError::TxAlreadyExists { .. }) => {}
++            Err(err) => return Err(err.into()),
++        }
+     }
+ 
+     if inserted_txs > 0 {
+@@ -362,6 +365,9 @@ async fn try_add_tx_from_cache<Enforcer>(
+ where
+     Enforcer: CusfEnforcer,
+ {
++    if inner.mempool.txs.0.contains_key(txid) {
++        return Ok(true);
++    }
+     let Some(tx) = sync_state.tx_cache.get(txid) else {
+         return Ok(false);
+     };

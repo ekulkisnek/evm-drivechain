@@ -11,7 +11,10 @@ use alloy_consensus::{
 };
 use alloy_primitives::{Address, B256, Bytes, U256};
 use drivechain_controller::{
-    journal::{CandidateRecord, Journal, JournalStore, Transition},
+    journal::{
+        CandidateRecord, DecodedBundleParentEvent, Journal, JournalStore, Transition,
+        decode_bundle_parent_event,
+    },
     m6::transaction_id,
     portal::{WITHDRAWAL_PORTAL_ADDRESS, WITHDRAWAL_REQUESTED_TOPIC},
 };
@@ -148,14 +151,17 @@ pub fn execution_plan_since(
                     });
                 }
                 ParentEventTag::BundleSucceeded | ParentEventTag::BundleFailed => {
-                    if event.payload.len() != 32 {
-                        return Err(CandidateBuildError::Plan(
-                            "bundle outcome payload is not one exact M6ID".into(),
-                        ));
-                    }
-                    let m6id: [u8; 32] = event.payload.as_slice().try_into().map_err(|_| {
-                        CandidateBuildError::Plan("bundle outcome M6ID is malformed".into())
-                    })?;
+                    let decoded = decode_bundle_parent_event(event.tag, &event.payload)
+                        .map_err(|error| CandidateBuildError::Plan(error.to_string()))?;
+                    let m6id = match decoded {
+                        DecodedBundleParentEvent::Succeeded { m6id, .. }
+                        | DecodedBundleParentEvent::Failed { m6id } => m6id,
+                        DecodedBundleParentEvent::Submitted { .. } => {
+                            return Err(CandidateBuildError::Plan(
+                                "bundle outcome decoded as submission".into(),
+                            ));
+                        }
+                    };
                     let bundle_id = before_parent
                         .core()
                         .monetary
@@ -178,6 +184,26 @@ pub fn execution_plan_since(
                     } else {
                         BundleOutcome::Failed
                     };
+                    let evidence = journal
+                        .core()
+                        .bundle_evidence
+                        .get(&hex::encode(bundle_id))
+                        .and_then(|record| record.terminal.as_ref())
+                        .filter(|terminal| {
+                            terminal.cursor == event.cursor && terminal.outcome == outcome
+                        })
+                        .ok_or_else(|| {
+                            CandidateBuildError::Plan(
+                                "authenticated terminal bundle evidence is absent".into(),
+                            )
+                        })?;
+                    if matches!(outcome, BundleOutcome::Succeeded)
+                        != evidence.successful_transaction.is_some()
+                    {
+                        return Err(CandidateBuildError::Plan(
+                            "terminal bundle evidence has inconsistent transaction bytes".into(),
+                        ));
+                    }
                     let members = bundle
                         .bundle
                         .requests

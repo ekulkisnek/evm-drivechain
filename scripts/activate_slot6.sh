@@ -10,9 +10,20 @@ fi
 # Full isolation preflight is for local testnet compose. Live public SIGNET uses
 # compose.drivechain-drynet.yml + EVMD_LIVE_SIGNET=1 (port check only).
 if [ "${EVMD_LIVE_SIGNET:-}" = "1" ]; then
+  EVMD_PARENT_RPC_ADDR=${EVMD_PARENT_RPC_ADDR:-127.0.0.1:39332} \
+  EVMD_ENFORCER_GRPC_ADDR=${EVMD_ENFORCER_GRPC_ADDR:-127.0.0.1:51051} \
   python3 - <<'PY'
+import os
 import socket, sys
-for host, port in (("127.0.0.1", 39332), ("127.0.0.1", 51051)):
+endpoints = []
+for name in ("EVMD_PARENT_RPC_ADDR", "EVMD_ENFORCER_GRPC_ADDR"):
+    value = os.environ[name]
+    host, separator, port = value.rpartition(":")
+    if not separator or not host:
+        print(f"invalid {name}: {value}", file=sys.stderr)
+        sys.exit(1)
+    endpoints.append((host, int(port)))
+for host, port in endpoints:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(0.5)
         if s.connect_ex((host, port)) != 0:
@@ -43,13 +54,13 @@ print(json.dumps({
 PY
 )
 
-# Stock enforcer exposes sidechain proposals on BlockProducerService (not Wallet).
-# Create is a server stream; DeadlineExceeded after persist is expected.
+# The pinned source interface exposes proposal creation on WalletService.
+# Create is a server stream; DeadlineExceeded after persistence is expected.
 create_error=$(
   grpcurl -max-time 3 -plaintext \
     -d "$request" \
     "${EVMD_ENFORCER_GRPC_ADDR:-127.0.0.1:51051}" \
-    cusf.mainchain.v1.BlockProducerService/CreateSidechainProposal 2>&1 || true
+    cusf.mainchain.v1.WalletService/CreateSidechainProposal 2>&1 || true
 )
 case "$create_error" in
   *DeadlineExceeded*|*AlreadyExists*|"") ;;
@@ -58,7 +69,7 @@ case "$create_error" in
       grpcurl -max-time 5 -plaintext \
         -d "$request" \
         "${EVMD_ENFORCER_GRPC_ADDR:-127.0.0.1:51051}" \
-        cusf.mainchain.v1.BlockProducerService/SubmitSidechainProposal 2>&1 || true
+        cusf.mainchain.v1.WalletService/SubmitSidechainProposal 2>&1 || true
     )
     case "$submit_error" in
       *AlreadyExists*|"") ;;
@@ -66,12 +77,12 @@ case "$create_error" in
     esac
     ;;
 esac
-grpcurl -plaintext -d '{}' \
-  "${EVMD_ENFORCER_GRPC_ADDR:-127.0.0.1:51051}" \
-  cusf.mainchain.v1.BlockProducerService/SetAckAllProposals >/dev/null 2>&1 || true
-
 attempt=1
 while [ "$attempt" -le 12 ]; do
+  # The patched regtest parent enforces median-time-past. The enforcer's
+  # template clock is wall-clock seconds, so consecutive blocks in the same
+  # second are correctly rejected as time-too-old.
+  sleep 1
   sh scripts/grpc_call.sh WalletService/GenerateBlocks \
     '{"blocks":1,"ackAllProposals":true}' >/dev/null
   sidechains=$(sh scripts/grpc_call.sh ValidatorService/GetSidechains '{}')

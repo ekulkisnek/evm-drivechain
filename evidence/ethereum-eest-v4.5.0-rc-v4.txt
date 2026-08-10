@@ -1,0 +1,468 @@
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling syn v2.0.117
+   Compiling libc v0.2.185
+   Compiling serde_core v1.0.228
+   Compiling serde v1.0.228
+   Compiling serde_derive v1.0.228
+   Compiling cfg-if v1.0.4
+   Compiling version_check v0.9.5
+   Compiling typenum v1.19.0
+   Compiling portable-atomic v1.13.1
+   Compiling critical-section v1.2.0
+   Compiling once_cell v1.21.4
+   Compiling zeroize_derive v1.4.3
+   Compiling autocfg v1.5.0
+   Compiling zeroize v1.8.2
+   Compiling generic-array v0.14.7
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling zerocopy v0.8.48
+   Compiling subtle v2.6.1
+   Compiling const-oid v0.9.6
+   Compiling shlex v1.3.0
+   Compiling jobserver v0.1.34
+   Compiling find-msvc-tools v0.1.9
+   Compiling cc v1.2.60
+   Compiling getrandom v0.2.17
+   Compiling rand_core v0.6.4
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling derive_arbitrary v1.4.2
+   Compiling arbitrary v1.4.2
+   Compiling ppv-lite86 v0.2.21
+   Compiling bitflags v2.11.1
+   Compiling regex-syntax v0.8.10
+   Compiling itoa v1.0.18
+   Compiling paste v1.0.15
+   Compiling getrandom v0.3.4
+   Compiling arrayvec v0.7.6
+   Compiling bytes v1.11.1
+   Compiling rand_core v0.9.5
+   Compiling der v0.7.10
+   Compiling getrandom v0.4.2
+   Compiling rustix v1.1.4
+   Compiling errno v0.3.14
+   Compiling base16ct v0.2.0
+   Compiling unicode-xid v0.2.6
+   Compiling serdect v0.2.0
+   Compiling spki v0.7.3
+   Compiling rand_chacha v0.9.0
+   Compiling ff v0.13.1
+   Compiling fastrand v2.4.1
+   Compiling tempfile v3.27.0
+   Compiling group v0.13.0
+   Compiling rand v0.9.4
+   Compiling pkcs8 v0.10.2
+   Compiling sec1 v0.7.3
+   Compiling crypto-bigint v0.5.5
+   Compiling wait-timeout v0.2.1
+   Compiling cpufeatures v0.2.17
+   Compiling fnv v1.0.7
+   Compiling quick-error v1.2.3
+   Compiling unicode-segmentation v1.13.2
+   Compiling bit-vec v0.8.0
+   Compiling bit-set v0.8.0
+   Compiling convert_case v0.10.0
+   Compiling rusty-fork v0.3.1
+   Compiling elliptic-curve v0.13.8
+   Compiling rand_xorshift v0.4.0
+   Compiling hmac v0.12.1
+   Compiling unarray v0.1.4
+   Compiling proptest v1.11.0
+   Compiling rfc6979 v0.4.0
+   Compiling derive_more-impl v2.1.1
+   Compiling signature v2.2.0
+   Compiling alloy-rlp-derive v0.3.15
+   Compiling alloy-rlp v0.3.15
+   Compiling ecdsa v0.16.9
+   Compiling derive_more v2.1.1
+   Compiling sha2 v0.10.9
+   Compiling ruint-macro v1.2.1
+   Compiling ruint v1.17.2
+   Compiling keccak v0.1.6
+   Compiling foldhash v0.2.0
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.0
+   Compiling indexmap v2.14.0
+   Compiling hashbrown v0.16.1
+   Compiling sha3 v0.10.8
+   Compiling k256 v0.13.4
+   Compiling const-hex v1.18.1
+   Compiling proptest-derive v0.7.0
+   Compiling rustc-hash v2.1.2
+   Compiling alloy-primitives v1.5.7
+   Compiling thiserror v2.0.18
+   Compiling thiserror-impl v2.0.18
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.6
+   Compiling either v1.15.0
+   Compiling pin-project-lite v0.2.17
+   Compiling memchr v2.8.0
+   Compiling smallvec v1.15.1
+   Compiling tracing-core v0.1.36
+   Compiling tracing-attributes v0.1.31
+   Compiling rustversion v1.0.22
+   Compiling zmij v1.0.21
+   Compiling tracing v0.1.44
+   Compiling auto_impl v1.3.0
+   Compiling serde_json v1.0.149
+   Compiling alloy-eip7928 v0.3.4
+   Compiling winnow v1.0.1
+   Compiling strsim v0.11.1
+   Compiling ident_case v1.0.1
+   Compiling darling_core v0.23.0
+   Compiling toml_parser v1.1.2+spec-1.1.0
+   Compiling alloy-eip7702 v0.6.3
+   Compiling alloy-eip2930 v0.2.3
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling toml_edit v0.25.11+spec-1.1.0
+   Compiling darling_macro v0.23.0
+   Compiling pkg-config v0.3.33
+   Compiling darling v0.23.0
+   Compiling proc-macro-crate v3.5.0
+   Compiling crc-catalog v2.4.0
+   Compiling crc v3.4.0
+   Compiling num_enum_derive v0.7.6
+   Compiling num_enum v0.7.6
+   Compiling alloy-eip2124 v0.2.0
+   Compiling serde_with_macros v3.18.0
+   Compiling serde_with v3.18.0
+   Compiling heck v0.5.0
+   Compiling radium v0.7.0
+   Compiling secp256k1-sys v0.10.1
+   Compiling crossbeam-utils v0.8.21
+   Compiling tap v1.0.1
+   Compiling wyz v0.5.1
+   Compiling alloy-serde v2.0.4
+   Compiling nybbles v0.4.8
+   Compiling funty v2.0.0
+   Compiling bitvec v1.0.1
+   Compiling alloy-trie v0.9.5
+   Compiling alloy-eips v2.0.4
+   Compiling revm-primitives v23.0.0
+   Compiling zstd-sys v2.0.16+zstd.1.5.7
+   Compiling revm-bytecode v10.0.0
+   Compiling secp256k1 v0.30.0
+   Compiling alloy-tx-macros v2.0.4
+   Compiling alloy-consensus v2.0.4
+   Compiling revm-state v11.0.1
+   Compiling dunce v1.0.5
+   Compiling zstd-safe v7.2.4
+   Compiling revm-database-interface v11.0.1
+   Compiling ahash v0.8.12
+   Compiling parking_lot_core v0.9.12
+   Compiling num-integer v0.1.46
+   Compiling scopeguard v1.2.0
+   Compiling konst_macro_rules v0.2.19
+   Compiling konst v0.2.20
+   Compiling lock_api v0.4.14
+   Compiling zstd v0.13.3
+   Compiling crossbeam-epoch v0.9.18
+   Compiling parity-scale-codec v3.7.5
+   Compiling const_format_proc_macros v0.2.34
+   Compiling rayon-core v1.13.0
+   Compiling const_format v0.2.36
+   Compiling crossbeam-deque v0.8.6
+   Compiling num-bigint v0.4.6
+   Compiling impl-trait-for-tuples v0.2.3
+   Compiling modular-bitfield-impl v0.13.1
+   Compiling byte-slice-cast v1.2.3
+   Compiling static_assertions v1.1.0
+   Compiling hashbrown v0.14.5
+   Compiling dashmap v6.1.0
+   Compiling modular-bitfield v0.13.1
+   Compiling reth-zstd-compressors v0.3.1
+   Compiling alloy-genesis v2.0.4
+   Compiling strum_macros v0.27.2
+   Compiling reth-codecs-derive v0.3.1
+   Compiling visibility v0.1.1
+   Compiling synstructure v0.13.2
+   Compiling byteorder v1.5.0
+   Compiling reth-codecs v0.3.1
+   Compiling strum v0.27.2
+   Compiling rayon v1.12.0
+   Compiling enum-ordinalize-derive v4.3.2
+   Compiling enum-ordinalize v4.3.2
+   Compiling zerofrom-derive v0.1.7
+   Compiling quanta v0.12.6
+   Compiling itertools v0.14.0
+   Compiling ark-std v0.5.0
+   Compiling proptest-arbitrary-interop v0.1.0
+   Compiling ark-serialize-derive v0.5.0
+   Compiling ark-serialize v0.5.0
+   Compiling reth-primitives-traits v0.3.1
+   Compiling zerofrom v0.1.7
+   Compiling ark-ff-macros v0.5.0
+   Compiling educe v0.6.0
+   Compiling yoke-derive v0.8.2
+   Compiling revm-database v13.0.1
+   Compiling itertools v0.13.0
+   Compiling syn-solidity v1.5.7
+   Compiling cmake v0.1.58
+   Compiling ark-ff-asm v0.5.0
+   Compiling macro-string v0.1.4
+   Compiling proc-macro-error-attr2 v2.0.0
+   Compiling allocator-api2 v0.2.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling crunchy v0.2.4
+   Compiling fs_extra v1.3.0
+   Compiling aws-lc-sys v0.40.0
+   Compiling yoke v0.8.2
+   Compiling hashbrown v0.15.5
+   Compiling proc-macro-error2 v2.0.1
+   Compiling alloy-sol-macro-input v1.5.7
+   Compiling ark-ff v0.5.0
+   Compiling blst v0.3.16
+   Compiling alloy-sol-macro-expander v1.5.7
+   Compiling ark-poly v0.5.0
+   Compiling secp256k1-sys v0.11.0
+   Compiling num_cpus v1.17.0
+   Compiling zerovec-derive v0.11.3
+   Compiling hash-db v0.15.2
+   Compiling zerovec v0.11.6
+   Compiling threadpool v1.8.1
+   Compiling plain_hasher v0.2.3
+   Compiling ark-ec v0.5.0
+   Compiling alloy-sol-macro v1.5.7
+   Compiling num-rational v0.4.2
+   Compiling num-iter v0.1.45
+   Compiling revm-context-interface v17.0.1
+   Compiling c-kzg v2.1.7
+   Compiling num-complex v0.4.6
+   Compiling displaydoc v0.2.5
+   Compiling aws-lc-rs v1.16.3
+   Compiling hex v0.4.3
+   Compiling num v0.4.3
+   Compiling alloy-sol-types v1.5.7
+   Compiling reth-trie-common v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/trie/common)
+   Compiling primeorder v0.13.6
+   Compiling p256 v0.13.2
+   Compiling secp256k1 v0.31.1
+   Compiling aurora-engine-modexp v1.2.0
+   Compiling ark-bn254 v0.5.0
+   Compiling ark-bls12-381 v0.5.0
+   Compiling ripemd v0.1.3
+   Compiling derive-where v1.6.1
+   Compiling arrayref v0.3.9
+   Compiling revm-precompile v34.0.0
+   Compiling revm-context v16.0.1
+   Compiling tinystr v0.8.3
+   Compiling revm-interpreter v35.0.1
+   Compiling litemap v0.8.2
+   Compiling writeable v0.6.3
+   Compiling icu_locale_core v2.2.0
+   Compiling revm-handler v18.1.0
+   Compiling zerotrie v0.2.4
+   Compiling potential_utf v0.1.5
+   Compiling alloy-chains v0.2.34
+   Compiling dyn-clone v1.0.20
+   Compiling icu_normalizer_data v2.0.0
+   Compiling icu_properties_data v2.0.1
+   Compiling alloy-hardforks v0.4.7
+   Compiling icu_collections v2.0.0
+   Compiling icu_provider v2.2.0
+   Compiling revm-inspector v19.0.0
+   Compiling fixed-map-derive v0.9.5
+   Compiling fixed-map v0.9.5
+   Compiling revm v38.0.0
+   Compiling reth-stages-types v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/stages/types)
+   Compiling reth-static-file-types v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/static-file/types)
+   Compiling icu_properties v2.0.2
+   Compiling icu_normalizer v2.0.1
+   Compiling alloy-evm v0.34.0
+   Compiling reth-prune-types v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/prune/types)
+   Compiling idna_adapter v1.2.1
+   Compiling reth-ethereum-primitives v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/ethereum/primitives)
+   Compiling utf8_iter v1.0.4
+   Compiling percent-encoding v2.3.2
+   Compiling form_urlencoded v1.2.2
+   Compiling idna v1.1.0
+   Compiling reth-storage-errors v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/errors)
+   Compiling url v2.5.8
+   Compiling metrics v0.24.3
+   Compiling reth-network-peers v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/net/peers)
+   Compiling reth-execution-types v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/evm/execution-types)
+   Compiling futures-core v0.3.32
+   Compiling bytemuck v1.25.0
+   Compiling futures-sink v0.3.32
+   Compiling roaring v0.11.4
+   Compiling reth-ethereum-forks v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/ethereum/hardforks)
+   Compiling reth-db-models v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/db-models)
+   Compiling glob v0.3.3
+   Compiling clang-sys v1.8.1
+   Compiling reth-db-api v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/db-api)
+   Compiling reth-chainspec v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/chainspec)
+   Compiling reth-execution-errors v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/evm/execution-errors)
+   Compiling minimal-lexical v0.2.1
+   Compiling nom v7.1.3
+   Compiling regex-automata v0.4.14
+   Compiling alloy-rpc-types-engine v2.0.4
+   Compiling parking_lot v0.12.5
+   Compiling libloading v0.8.9
+   Compiling slotmap v1.1.1
+   Compiling metrics-derive v0.1.2
+   Compiling bindgen v0.72.1
+   Compiling reth-metrics v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/metrics)
+   Compiling reth-storage-api v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/storage-api)
+   Compiling regex v1.12.3
+   Compiling cexpr v0.6.0
+   Compiling alloy-network-primitives v2.0.4
+   Compiling alloy-consensus-any v2.0.4
+   Compiling tokio-macros v2.7.0
+   Compiling rustc-hex v2.1.0
+   Compiling rlp v0.5.2
+   Compiling tokio v1.52.1
+   Compiling alloy-rpc-types-eth v2.0.4
+   Compiling futures-channel v0.3.32
+   Compiling reth-consensus v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/consensus/consensus)
+   Compiling http v1.4.0
+   Compiling async-trait v0.1.89
+   Compiling futures-macro v0.3.32
+   Compiling pin-project-internal v1.1.11
+   Compiling futures-task v0.3.32
+   Compiling slab v0.4.12
+   Compiling futures-io v0.3.32
+   Compiling futures-util v0.3.32
+   Compiling pin-project v1.1.11
+   Compiling alloy-signer v2.0.4
+   Compiling alloy-json-rpc v2.0.4
+   Compiling reth-trie-sparse v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/trie/sparse)
+   Compiling alloy-rpc-types-any v2.0.4
+   Compiling triehash v0.8.4
+   Compiling futures-utils-wasm v0.1.0
+   Compiling lazy_static v1.5.0
+   Compiling sharded-slab v0.1.7
+   Compiling alloy-network v2.0.4
+   Compiling matchers v0.2.0
+   Compiling reth-trie v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/trie/trie)
+   Compiling tokio-util v0.7.18
+   Compiling tracing-serde v0.2.0
+   Compiling thread_local v1.1.9
+   Compiling nu-ansi-term v0.50.3
+   Compiling tracing-subscriber v0.3.23
+   Compiling tokio-stream v0.1.18
+   Compiling alloy-signer-local v2.0.4
+   Compiling reth-errors v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/errors)
+   Compiling utf8parse v0.2.2
+   Compiling powerfmt v0.2.0
+   Compiling vcpkg v0.2.15
+   Compiling libz-sys v1.1.28
+   Compiling deranged v0.5.8
+   Compiling anstyle-parse v1.0.0
+   Compiling reth-chain-state v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/chain-state)
+   Compiling bzip2-sys v0.1.13+1.0.8
+   Compiling lz4-sys v1.11.1+lz4-1.10.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.5
+   Compiling anstyle-query v1.1.5
+   Compiling time-core v0.1.8
+   Compiling core-foundation-sys v0.8.7
+   Compiling eyre v0.6.12
+   Compiling anstyle v1.0.14
+   Compiling num-conv v0.2.1
+   Compiling time v0.3.47
+   Compiling anstream v1.0.0
+   Compiling iana-time-zone v0.1.65
+   Compiling reth-payload-primitives v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/payload/primitives)
+   Compiling futures-executor v0.3.32
+   Compiling reth-evm v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/evm/evm)
+   Compiling reth-mdbx-sys v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/libmdbx-rs/mdbx-sys)
+   Compiling memmap2 v0.9.10
+   Compiling clap_lex v1.1.0
+   Compiling anyhow v1.0.102
+   Compiling indenter v0.3.4
+   Compiling clap_builder v4.6.0
+   Compiling futures v0.3.32
+   Compiling reth-payload-builder-primitives v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/payload/builder-primitives)
+   Compiling chrono v0.4.44
+   Compiling librocksdb-sys v0.17.3+10.4.2
+   Compiling crossbeam-channel v0.5.15
+   Compiling clap_derive v4.6.1
+   Compiling objc2-core-foundation v0.3.2
+   Compiling mach2 v0.5.0
+   Compiling log v0.4.29
+   Compiling tracing-samply v0.1.5
+   Compiling objc2-io-kit v0.3.2
+   Compiling clap v4.6.1
+   Compiling tracing-appender v0.2.4
+   Compiling rolling-file v0.2.0
+   Compiling reth-engine-primitives v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/engine/primitives)
+   Compiling tracing-logfmt v0.3.7
+   Compiling tracing-journald v0.3.2
+   Compiling crossbeam-queue v0.3.12
+   Compiling reth-fs-util v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/fs-util)
+   Compiling bincode v1.3.3
+   Compiling lz4_flex v0.12.1
+   Compiling same-file v1.0.6
+   Compiling ipnet v2.12.0
+   Compiling reth-net-banlist v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/net/banlist)
+   Compiling walkdir v2.5.0
+   Compiling reth-nippy-jar v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/nippy-jar)
+   Compiling reth-libmdbx v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/libmdbx-rs)
+   Compiling reth-tracing v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/tracing)
+   Compiling sysinfo v0.38.4
+   Compiling thread-priority v3.0.0
+   Compiling tracing-futures v0.2.5
+   Compiling notify-types v2.1.0
+   Compiling fsevent-sys v4.1.0
+   Compiling page_size v0.6.0
+   Compiling reth-db v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/db)
+   Compiling notify v8.2.0
+   Compiling reth-tasks v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/tasks)
+   Compiling rocksdb v0.24.0
+   Compiling reth-network-types v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/net/network-types)
+   Compiling reth-ethereum-engine-primitives v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/ethereum/engine-primitives)
+   Compiling reth-node-types v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/node/types)
+   Compiling reth-trie-db v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/trie/db)
+   Compiling debug-helper v0.3.13
+   Compiling boyer-moore-magiclen v0.2.22
+   Compiling reth-provider v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/provider)
+   Compiling reth-config v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/config)
+warning: function `default_minimum_pruning_distance` is never used
+   --> crates/config/src/config.rs:550:10
+    |
+550 | const fn default_minimum_pruning_distance() -> u64 {
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `reth-config` (lib) generated 1 warning
+   Compiling reth-consensus-common v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/consensus/common)
+   Compiling reth-etl v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/etl)
+   Compiling reth-db-common v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/storage/db-common)
+   Compiling reth-ethereum-consensus v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/ethereum/consensus)
+   Compiling reth-evm-ethereum v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/ethereum/evm)
+   Compiling reth-revm v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/crates/revm)
+   Compiling ef-tests v2.2.0 (/Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests)
+    Finished `release` profile [optimized] target(s) in 11m 26s
+     Running tests/tests.rs (/Volumes/EVMDC-CS/evmdc-rust193-withdrawal-target/release/deps/tests-dbc9bb9948a97b40)
+
+running 1 test
+Suite: constantinople (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/constantinople)
+Ran 2 tests (2 passed, 0 failed, 0 skipped)
+Suite: paris (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/paris)
+Ran 1 tests (1 passed, 0 failed, 0 skipped)
+Suite: homestead (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/homestead)
+Ran 2 tests (2 passed, 0 failed, 0 skipped)
+Suite: shanghai (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/shanghai)
+Ran 19 tests (19 passed, 0 failed, 0 skipped)
+test eest_fixtures has been running for over 60 seconds
+Suite: cancun (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/cancun)
+Ran 103 tests (103 passed, 0 failed, 0 skipped)
+Suite: istanbul (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/istanbul)
+Ran 6 tests (6 passed, 0 failed, 0 skipped)
+Suite: zkevm (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/zkevm)
+Ran 3 tests (3 passed, 0 failed, 0 skipped)
+Suite: frontier (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/frontier)
+Ran 14 tests (14 passed, 0 failed, 0 skipped)
+Suite: berlin (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/berlin)
+Ran 3 tests (3 passed, 0 failed, 0 skipped)
+Suite: byzantium (at /Users/lukekensik/Documents/Codex/2026-07-21/p/evm-drivechain/work/upstream-reth/testing/ef-tests/execution-spec-tests/blockchain_tests/byzantium)
+Ran 1 tests (1 passed, 0 failed, 0 skipped)
+test eest_fixtures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 1560.78s
+

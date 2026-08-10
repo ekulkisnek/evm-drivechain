@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>EVM Drivechain EIP-1193 Probe</title>
+<h1>EVM Drivechain EIP-1193 Probe</h1>
+<pre id="result">waiting</pre>
+<script>
+  const result = document.querySelector("#result");
+  const providers = Array.isArray(window.ethereum?.providers)
+    ? window.ethereum.providers
+    : window.ethereum
+      ? [window.ethereum]
+      : [];
+  const summary = {
+    injected: providers.length > 0,
+    providerCount: providers.length,
+    wallets: providers.map((provider) => ({
+      isMetaMask: provider.isMetaMask === true,
+      isCoinbaseWallet: provider.isCoinbaseWallet === true,
+      isBraveWallet: provider.isBraveWallet === true,
+      supportsRequest: typeof provider.request === "function",
+    })),
+  };
+  result.textContent = JSON.stringify(summary, null, 2);
+</script>

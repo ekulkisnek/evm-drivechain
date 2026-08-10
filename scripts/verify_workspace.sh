@@ -13,7 +13,7 @@ docker run --rm \
   -w /workspace \
   -e CARGO_HOME=/workspace/work/cargo-home \
   -e CARGO_TARGET_DIR=/target \
-  rust:1.88 cargo test --workspace
+  rust:1.93 cargo test --workspace --all-features --locked
 
 docker run --rm \
   -v "$PWD/e2e:/app" -w /app \

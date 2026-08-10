@@ -46,7 +46,7 @@ class ReleaseGateTests(unittest.TestCase):
 
     def test_boolean_flip_without_machine_evidence_is_rejected(self) -> None:
         altered = copy.deepcopy(self.document)
-        altered["gates"]["withdrawal_end_to_end"]["passed"] = True
+        altered["gates"]["private_soak_30_days"]["passed"] = True
         result = self.run_checker(altered)
         self.assertEqual(result.returncode, 2)
         self.assertIn("lacks machine evidence", result.stderr)

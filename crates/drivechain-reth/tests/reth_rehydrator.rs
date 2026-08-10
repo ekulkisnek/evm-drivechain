@@ -1,6 +1,7 @@
 use std::{
     collections::BTreeMap,
     fs,
+    io::Write as _,
     marker::PhantomData,
     net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
@@ -34,7 +35,7 @@ use drivechain_adapter::{
 };
 use drivechain_controller::{
     journal::{CtipRecord, JournalStore, ParentRecord, Transition},
-    m6::transaction_id,
+    m6::{authenticate_successful_m6, transaction_id},
     portal::{AuthenticatedPortalLog, WITHDRAWAL_PORTAL_ADDRESS},
     withdrawal_network_policy::construct_network_bundle,
 };
@@ -169,7 +170,7 @@ fn environment_config() -> BlockEnvironmentConfigV1 {
 
 fn portal_runtime() -> Bytes {
     let artifact: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../e2e/out/WithdrawalPortal.sol/WithdrawalPortal.json"
+        "../../../../e2e/out/WithdrawalPortal.sol/WithdrawalPortal.json"
     ))
     .unwrap();
     let object = artifact["deployedBytecode"]["object"].as_str().unwrap();
@@ -567,7 +568,7 @@ fn lifecycle_plan(sender: Address) -> (ExecutionPlan, [u8; 32], [u8; 32], Deposi
     let failed_bundle = construct_network_bundle(1, vec![failed]).unwrap().bundle;
     let deposit = Deposit {
         slot: BMM_SIDECHAIN_SLOT,
-        sequence: 1,
+        sequence: 2,
         outpoint: OutPoint {
             txid: [0x62; 32],
             vout: 1,
@@ -669,6 +670,29 @@ fn initialize_lifecycle_controller(
         .unwrap();
     let succeeded_bundle = construct_network_bundle(0, vec![settled]).unwrap().bundle;
     let succeeded_m6id = transaction_id(&succeeded_bundle.raw_parent_transaction);
+    let committed_fee = u64::from_be_bytes(
+        succeeded_bundle.raw_parent_transaction[17..25]
+            .try_into()
+            .unwrap(),
+    );
+    let payout_value = u64::from_le_bytes(
+        succeeded_bundle.raw_parent_transaction[25..33]
+            .try_into()
+            .unwrap(),
+    );
+    let success_ctip_value = SETTLED_PARENT_ATOMIC * 3 - payout_value - committed_fee;
+    let successful_transaction =
+        finalize_blinded_m6(&succeeded_bundle.raw_parent_transaction, success_ctip_value);
+    let successful_txid = transaction_id(&successful_transaction);
+    authenticate_successful_m6(
+        &succeeded_bundle.raw_parent_transaction,
+        &successful_transaction,
+        SETTLED_PARENT_ATOMIC * 3,
+        successful_txid,
+        0,
+        success_ctip_value,
+    )
+    .unwrap();
     controller
         .apply(Transition::AddBundle {
             bundle: succeeded_bundle,
@@ -682,19 +706,35 @@ fn initialize_lifecycle_controller(
                 2,
                 2,
                 None,
-                vec![ParentEvent {
-                    cursor: Cursor {
-                        parent_height: 2,
-                        parent_hash: SUCCESS_PARENT,
-                        event_index: 0,
+                vec![
+                    ParentEvent {
+                        cursor: Cursor {
+                            parent_height: 2,
+                            parent_hash: SUCCESS_PARENT,
+                            event_index: 0,
+                        },
+                        tag: ParentEventTag::BundleSubmitted,
+                        payload: succeeded_m6id.to_vec(),
                     },
-                    tag: ParentEventTag::BundleSucceeded,
-                    payload: succeeded_m6id.to_vec(),
-                }],
+                    ParentEvent {
+                        cursor: Cursor {
+                            parent_height: 2,
+                            parent_hash: SUCCESS_PARENT,
+                            event_index: 1,
+                        },
+                        tag: ParentEventTag::BundleSucceeded,
+                        payload: [
+                            succeeded_m6id.as_slice(),
+                            1_u64.to_be_bytes().as_slice(),
+                            successful_transaction.as_slice(),
+                        ]
+                        .concat(),
+                    },
+                ],
                 Some(CtipRecord {
-                    txid: [0x91; 32],
+                    txid: successful_txid,
                     vout: 0,
-                    value_parent_atomic: SETTLED_PARENT_ATOMIC * 2,
+                    value_parent_atomic: success_ctip_value,
                     sequence: 1,
                 }),
             ),
@@ -731,7 +771,7 @@ fn initialize_lifecycle_controller(
                             parent_hash: PARENT_ANCHOR,
                             event_index: 0,
                         },
-                        tag: ParentEventTag::BundleFailed,
+                        tag: ParentEventTag::BundleSubmitted,
                         payload: failed_m6id.to_vec(),
                     },
                     ParentEvent {
@@ -740,15 +780,24 @@ fn initialize_lifecycle_controller(
                             parent_hash: PARENT_ANCHOR,
                             event_index: 1,
                         },
+                        tag: ParentEventTag::BundleFailed,
+                        payload: failed_m6id.to_vec(),
+                    },
+                    ParentEvent {
+                        cursor: Cursor {
+                            parent_height: 3,
+                            parent_hash: PARENT_ANCHOR,
+                            event_index: 2,
+                        },
                         tag: ParentEventTag::Deposit,
                         payload: deposit.encode(),
                     },
                 ],
                 Some(CtipRecord {
-                    txid: [0x92; 32],
-                    vout: 0,
-                    value_parent_atomic: SETTLED_PARENT_ATOMIC * 2 + DEPOSIT_PARENT_ATOMIC,
-                    sequence: 2,
+                    txid: deposit.outpoint.txid,
+                    vout: deposit.outpoint.vout,
+                    value_parent_atomic: success_ctip_value + DEPOSIT_PARENT_ATOMIC,
+                    sequence: deposit.sequence,
                 }),
             ),
         })
@@ -757,6 +806,31 @@ fn initialize_lifecycle_controller(
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].request_id, failed_id);
     (plan, settled_id, failed_id, deposit)
+}
+
+fn finalize_blinded_m6(blinded: &[u8], ctip_value: u64) -> Vec<u8> {
+    assert_eq!(
+        blinded[4], 0,
+        "fixture requires a blinded zero-input transaction"
+    );
+    assert!(
+        blinded[5] < 0xfd,
+        "fixture output count must use one-byte CompactSize"
+    );
+    let fee_script_len = usize::from(blinded[14]);
+    let payout_outputs = 15 + fee_script_len;
+    let mut full = blinded[..4].to_vec();
+    full.push(1);
+    full.extend_from_slice(&[0x11; 32]);
+    full.extend_from_slice(&0_u32.to_le_bytes());
+    full.push(0);
+    full.extend_from_slice(&u32::MAX.to_le_bytes());
+    full.push(blinded[5]);
+    full.extend_from_slice(&ctip_value.to_le_bytes());
+    full.push(3);
+    full.extend_from_slice(&[0xb4, 0x00, 0x06]);
+    full.extend_from_slice(&blinded[payout_outputs..]);
+    full
 }
 
 fn build_lifecycle_candidate<N>(
@@ -1455,7 +1529,7 @@ fn assembled_worker(root: &Path, mode: &str) {
                     canonical_record_version: Some(2),
                     genesis: false,
                 }),
-                MetadataCompatibility::AcceptV2
+                MetadataCompatibility::RejectLegacy
             );
         }
         _ => panic!("unknown assembled worker mode"),
@@ -3420,6 +3494,7 @@ fn stop_packaged_daemon(child: &mut std::process::Child) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn packaged_private_verifier_launches_reconciles_and_stops_cleanly() {
+    let external_compat_ready = std::env::var_os("EVMDC_EXTERNAL_COMPAT_READY").map(PathBuf::from);
     let directory = std::env::temp_dir().join(format!(
         "evmdc-packaged-verifier-{}-{}",
         std::process::id(),
@@ -3457,7 +3532,13 @@ async fn packaged_private_verifier_launches_reconciles_and_stops_cleanly() {
         network: main::Network::Signet,
         proposal_description: description,
         activation_height: 1,
-        ctip: None,
+        ctip: Some(main::get_ctip_response::Ctip {
+            txid: Some(proto_reverse_hash([0xd1; 32])),
+            vout: 0,
+            value: u64::try_from(PORTAL_REQUEST_WEI / u128::from(WEI_PER_PARENT_ATOMIC_UNIT))
+                .unwrap(),
+            sequence_number: 0,
+        }),
         stream_events: Vec::new(),
         fail_range: false,
         malformed_range: false,
@@ -3531,9 +3612,16 @@ async fn packaged_private_verifier_launches_reconciles_and_stops_cleanly() {
             canonical: directory.join("canonical.json"),
             bmm: directory.join("bmm.json"),
         },
-        rpc: DaemonRpcV1 {
-            http: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), available_loopback_port()),
-            ws: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), available_loopback_port()),
+        rpc: if external_compat_ready.is_some() {
+            DaemonRpcV1 {
+                http: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 18545),
+                ws: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 18546),
+            }
+        } else {
+            DaemonRpcV1 {
+                http: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), available_loopback_port()),
+                ws: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), available_loopback_port()),
+            }
         },
         // Port zero is intentional in the isolated process harness: the OS
         // reserves a live endpoint atomically, avoiding the check-then-bind
@@ -3545,7 +3633,7 @@ async fn packaged_private_verifier_launches_reconciles_and_stops_cleanly() {
             ctip: true,
             bmm_lookup: true,
             bmm_submission: true,
-            bundle_broadcast: false,
+            bundle_broadcast: true,
             bundle_details: false,
             bid_status_lookup: false,
         },
@@ -4033,6 +4121,46 @@ async fn packaged_private_verifier_launches_reconciles_and_stops_cleanly() {
         .await
         .unwrap();
     assert_eq!(trace["type"], "CALL");
+    if let Some(ready_path) = external_compat_ready.as_ref() {
+        let stop_path = ready_path.with_extension("stop");
+        assert!(
+            !ready_path.exists(),
+            "compatibility ready marker already exists"
+        );
+        assert!(
+            !stop_path.exists(),
+            "compatibility stop marker already exists"
+        );
+        let payload = serde_json::to_vec_pretty(&serde_json::json!({
+            "schema": "evmdc-external-compat-window-v1",
+            "production_authorized": false,
+            "rpc_http": format!("http://{}", config.rpc.http),
+            "rpc_ws": format!("ws://{}", config.rpc.ws),
+            "chain_id": EVM_CHAIN_ID,
+            "transaction_hash": portal_transaction_hash,
+            "portal_address": format!("0x{}", hex::encode(WITHDRAWAL_PORTAL_ADDRESS)),
+            "canonical_block": 1,
+            "stop_path": stop_path,
+        }))
+        .unwrap();
+        let mut ready = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(ready_path)
+            .unwrap();
+        ready.write_all(&payload).unwrap();
+        ready.sync_all().unwrap();
+        let mut stopped = false;
+        for _ in 0..1_200 {
+            if stop_path.is_file() {
+                stopped = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        assert!(stopped, "external compatibility window timed out");
+        fs::remove_file(stop_path).unwrap();
+    }
     if std::env::var_os("EVMDC_ETHERS_COMPAT").is_some() {
         let script =
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../e2e/ethers-readonly-compat.mjs");
@@ -4112,7 +4240,11 @@ async fn packaged_private_verifier_launches_reconciles_and_stops_cleanly() {
         .collect();
     assert_eq!(committed_bid_hashes.len(), bids_after_commit);
 
-    state.lock().unwrap().blocks = vec![genesis, replacement.clone()];
+    {
+        let mut state = state.lock().unwrap();
+        state.blocks = vec![genesis, replacement.clone()];
+        state.ctip = None;
+    }
     let (replacement_shutdown_tx, replacement_shutdown_rx) = tokio::sync::watch::channel(false);
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(3)).await;
@@ -4219,7 +4351,7 @@ async fn stock_enforcer_transport_drives_restart_replay_and_reorg_fail_closed() 
         bootstrap_height: 0,
         max_history: 16,
         require_submissions: true,
-        require_bundle_broadcast: false,
+        require_bundle_broadcast: true,
         require_bundle_details: false,
     };
     let parent_view = LoopbackParentView {
@@ -4242,8 +4374,8 @@ async fn stock_enforcer_transport_drives_restart_replay_and_reorg_fail_closed() 
         StockEnforcerTransportV1::connect(&endpoint, parent_view.clone(), config.clone())
             .await
             .unwrap();
-    assert!(!transport.identity().capabilities.bundle_broadcast);
-    assert!(!transport.capabilities().bundle_broadcast);
+    assert!(transport.identity().capabilities.bundle_broadcast);
+    assert!(transport.capabilities().bundle_broadcast);
     assert!(matches!(
         transport.prepare_reconcile(node.controller()).await.unwrap(),
         AuthenticatedParentPlanV1::Extend { ref records }
@@ -4349,11 +4481,8 @@ async fn stock_enforcer_transport_drives_restart_replay_and_reorg_fail_closed() 
         Some(BidState::Submitting { .. })
     ));
     state.lock().unwrap().fail_bid = false;
-    assert!(matches!(
-        transport.broadcast_bundle(vec![1, 2, 3]).await,
-        Err(ParentTransportError::Capability)
-    ));
-    assert!(state.lock().unwrap().broadcast_bundles.is_empty());
+    transport.broadcast_bundle(vec![1, 2, 3]).await.unwrap();
+    assert_eq!(state.lock().unwrap().broadcast_bundles, vec![vec![1, 2, 3]]);
     assert!(matches!(
         transport.require_bundle_details(),
         Err(ParentTransportError::Capability)
@@ -4617,7 +4746,7 @@ async fn stock_enforcer_drives_real_reth_tree_executor_connect_and_replacement()
         bootstrap_height: 0,
         max_history: 16,
         require_submissions: false,
-        require_bundle_broadcast: false,
+        require_bundle_broadcast: true,
         require_bundle_details: false,
     };
     let parent_view = LoopbackParentView {

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use drivechain_adapter::{Ctip, ParentAnchor};
-use drivechain_types::{Hash32, SupplySnapshot};
+use drivechain_types::{BundleOutcome, Cursor, Hash32, SupplySnapshot};
 use jsonrpsee::{
     RpcModule,
     core::{RegisterMethodError, RpcResult},
@@ -73,9 +73,18 @@ pub struct WithdrawalStatus {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct BundleStatus {
     pub bundle_id: Hash32,
+    pub m6id: Hash32,
     pub state: String,
+    pub broadcast_attempted: bool,
+    pub broadcast_acknowledged: bool,
     pub parent_anchor: Option<ParentAnchor>,
     pub raw_transaction_authenticated: bool,
+    pub submitted_at: Option<Cursor>,
+    pub replaced_by: Option<Hash32>,
+    pub terminal_outcome: Option<BundleOutcome>,
+    pub terminal_at: Option<Cursor>,
+    pub successful_parent_transaction: Option<Vec<u8>>,
+    pub ctip_transition_authenticated: bool,
 }
 
 /// Content-addressed candidate package returned by an untrusted read-only
@@ -136,11 +145,11 @@ where
         api.finality(parse_hash_param(params)?).map_err(read_error)
     })?;
     module.register_method("drivechain_getCtip", |params, api, _| -> RpcResult<_> {
-        params.parse::<()>().map_err(invalid_params)?;
+        parse_no_params(params)?;
         api.ctip().map_err(read_error)
     })?;
     module.register_method("drivechain_getSupply", |params, api, _| -> RpcResult<_> {
-        params.parse::<()>().map_err(invalid_params)?;
+        parse_no_params(params)?;
         api.supply().map_err(read_error)
     })?;
     module.register_method(
@@ -159,6 +168,17 @@ fn parse_hash_param(params: jsonrpsee::types::Params<'_>) -> RpcResult<Hash32> {
         .filter(|value| value.len() == 64)
         .and_then(decode_hash)
         .ok_or_else(|| invalid_params("expected one canonical 0x-prefixed 32-byte hash"))
+}
+
+fn parse_no_params(params: jsonrpsee::types::Params<'_>) -> RpcResult<()> {
+    let values = params
+        .parse::<Option<Vec<serde_json::Value>>>()
+        .map_err(invalid_params)?;
+    if values.as_ref().is_none_or(Vec::is_empty) {
+        Ok(())
+    } else {
+        Err(invalid_params("expected no parameters"))
+    }
 }
 
 fn decode_hash(value: &str) -> Option<Hash32> {
@@ -327,5 +347,8 @@ mod tests {
             [1; 32]
         );
         assert!(parse_hash_param(jsonrpsee::types::Params::new(Some(r#"["01"]"#))).is_err());
+        assert!(parse_no_params(jsonrpsee::types::Params::new(Some("[]"))).is_ok());
+        assert!(parse_no_params(jsonrpsee::types::Params::new(None)).is_ok());
+        assert!(parse_no_params(jsonrpsee::types::Params::new(Some("[1]"))).is_err());
     }
 }

@@ -10,7 +10,7 @@
 //! | CTIP | `GetCtip` | exact value/sequence checked by the controller journal |
 //! | BMM lookup | `GetBmmHStarCommitment` | must equal `GetBlockInfo` |
 //! | BMM submission | `CreateBmmCriticalDataTransaction` | durable intent first; ambiguous errors halt |
-//! | Bundle broadcast | `BroadcastWithdrawalBundle` | handler stores M6 but does not broadcast; unsupported |
+//! | Bundle registration | `BroadcastWithdrawalBundle` | validates and stores the blinded M6 for miner voting |
 //! | Bundle details | none | unsupported and fail closed |
 //!
 //! The stock proto describes `BlockHeaderInfo.work` as total work, while the
@@ -75,7 +75,7 @@ pub const PINNED_STOCK_ENFORCER_CAPABILITIES: ParentEnforcerCapabilitiesV1 =
         ctip: true,
         bmm_lookup: true,
         bmm_submission: true,
-        bundle_broadcast: false,
+        bundle_broadcast: true,
         bundle_details: false,
         bid_status_lookup: false,
     };
@@ -1292,7 +1292,7 @@ mod tests {
         assert!(matrix.ctip);
         assert!(matrix.bmm_lookup);
         assert!(matrix.bmm_submission);
-        assert!(!matrix.bundle_broadcast);
+        assert!(matrix.bundle_broadcast);
         assert!(!matrix.bundle_details);
         assert!(!matrix.bid_status_lookup);
     }
